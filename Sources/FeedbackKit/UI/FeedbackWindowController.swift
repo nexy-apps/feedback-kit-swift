@@ -69,34 +69,40 @@ final class FeedbackWindowController: NSObject, NSWindowDelegate {
         if let window { CompositionCommitter.commitMarkedText(in: window) }
     }
 
-    /// フォームのウインドウの中のクリックを見る。書いている欄の外をクリックしたら、欄からフォーカスを外す
-    /// （空いているところ・選択肢・画像の欄などをクリックしても、変換中の文字が確定するように）
-    private func installMouseMonitor() {
-        guard mouseMonitor == nil else { return }
-        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+    /// フォームのウインドウに届くキーやクリックを、届く前に見る。
+    /// handler が true を返したら、そのイベントは受けたものとして、ほかへは渡さない
+    private func addMonitor(
+        matching mask: NSEvent.EventTypeMask,
+        handler: @escaping @MainActor (NSEvent, NSWindow) -> Bool
+    ) -> Any? {
+        NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
+            // イベントの知らせは画面の動きと同じところ（main）で届く
             nonisolated(unsafe) let event = event
-            MainActor.assumeIsolated {
-                guard let window = self?.window, event.window === window else { return }
-                CompositionCommitter.endEditingIfOutside(clickAt: event.locationInWindow, in: window)
+            let handled = MainActor.assumeIsolated { () -> Bool in
+                guard let window = self?.window, event.window === window else { return false }
+                return handler(event, window)
             }
-            // クリックそのものは、いつもどおり届ける
-            return event
+            return handled ? nil : event
         }
     }
 
-    /// フォームのウインドウでのキー操作を受ける。
+    /// 書いている欄の外をクリックしたら、欄からフォーカスを外す
+    /// （空いているところ・選択肢・画像の欄などをクリックしても、変換中の文字が確定するように）。
+    /// クリックそのものは、いつもどおり届ける
+    private func installMouseMonitor() {
+        guard mouseMonitor == nil else { return }
+        mouseMonitor = addMonitor(matching: [.leftMouseDown, .rightMouseDown]) { event, window in
+            CompositionCommitter.endEditingIfOutside(clickAt: event.locationInWindow, in: window)
+            return false
+        }
+    }
+
     /// ⌘V は画像があれば添付し、ないときは文字の貼り付けにする。
     /// アプリに編集のメニューがなくても、⌘X・⌘C・⌘V・⌘A・⌘Z・⌘W が効くようにする
     private func installKeyMonitor() {
         guard keyMonitor == nil else { return }
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            // キーの知らせは画面の動きと同じところ（main）で届く
-            nonisolated(unsafe) let event = event
-            let handled = MainActor.assumeIsolated { () -> Bool in
-                guard let self, let window = self.window, event.window === window else { return false }
-                return self.handleKey(event, in: window)
-            }
-            return handled ? nil : event
+        keyMonitor = addMonitor(matching: .keyDown) { [weak self] event, window in
+            self?.handleKey(event, in: window) ?? false
         }
     }
 

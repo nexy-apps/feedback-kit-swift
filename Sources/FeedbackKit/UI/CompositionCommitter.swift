@@ -28,14 +28,6 @@ enum CompositionCommitter {
 
     /// フォーカスは動かさずに、変換中の文字だけを確定させる（ほかのウインドウやアプリに移ったとき・閉じるとき）
     static func commitMarkedText(in window: NSWindow) {
-        guard let textView = editingTextView(in: window), textView.hasMarkedText() else { return }
-        if let committing = textView as? CommittingTextView {
-            committing.commitMarkedText()
-        } else {
-            // 題名の欄：確定させたことを欄に知らせ、書きかけにも入るようにする
-            textView.unmarkText()
-            textView.inputContext?.discardMarkedText()
-            textView.didChangeText()
-        }
+        editingTextView(in: window)?.commitComposition()
     }
 }
