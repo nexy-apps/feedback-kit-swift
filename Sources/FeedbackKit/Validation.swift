@@ -46,34 +46,21 @@ enum FieldProblem: Equatable, Sendable {
 
 /// 書きかけを確かめ、送る中身を組み立てる
 enum ReportBuilder {
-    /// 前後の空白と改行を消す
-    static func trimmed(_ text: String) -> String {
-        text.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// 確かめる・送る項目（題名と、いまの種類のタブの項目）
+    static func activeFields(of draft: FeedbackDraft) -> [FeedbackField] {
+        [.title] + draft.kind.fields
     }
 
     /// いまの種類の項目を確かめる。問題のない項目は入らない
     static func validate(_ draft: FeedbackDraft) -> [FeedbackField: FieldProblem] {
         var problems: [FeedbackField: FieldProblem] = [:]
-
-        func check(_ field: FeedbackField, _ text: String, required: Bool, limit: Int) {
-            let value = trimmed(text)
+        for field in activeFields(of: draft) {
+            let value = draft.value(for: field)
             if value.isEmpty {
-                if required { problems[field] = .missing }
-            } else if FeedbackLimits.count(value) > limit {
+                if field.isRequired { problems[field] = .missing }
+            } else if let limit = field.limit, FeedbackLimits.count(value) > limit {
                 problems[field] = .tooLong(limit: limit)
             }
-        }
-
-        check(.title, draft.title, required: true, limit: FeedbackLimits.titleMax)
-        switch draft.kind {
-        case .bug:
-            check(.steps, draft.steps, required: true, limit: FeedbackLimits.textMax)
-            check(.actual, draft.actual, required: true, limit: FeedbackLimits.textMax)
-            check(.expected, draft.expected, required: false, limit: FeedbackLimits.textMax)
-            if draft.frequency == nil { problems[.frequency] = .missing }
-        case .request:
-            check(.want, draft.want, required: true, limit: FeedbackLimits.textMax)
-            check(.benefit, draft.benefit, required: false, limit: FeedbackLimits.textMax)
         }
         return problems
     }
@@ -81,23 +68,9 @@ enum ReportBuilder {
     /// 送る fields を作る。いまの種類の項目だけを入れ、書かなかった任意の項目は入れない
     static func fields(for draft: FeedbackDraft) -> [String: String] {
         var fields: [String: String] = [:]
-
-        func put(_ field: FeedbackField, _ text: String) {
-            let value = trimmed(text)
+        for field in draft.kind.fields {
+            let value = draft.value(for: field)
             if !value.isEmpty { fields[field.rawValue] = value }
-        }
-
-        switch draft.kind {
-        case .bug:
-            put(.steps, draft.steps)
-            put(.actual, draft.actual)
-            put(.expected, draft.expected)
-            if let frequency = draft.frequency {
-                fields[FeedbackField.frequency.rawValue] = frequency.rawValue
-            }
-        case .request:
-            put(.want, draft.want)
-            put(.benefit, draft.benefit)
         }
         return fields
     }
@@ -133,7 +106,7 @@ enum ReportBuilder {
         ReportPayload(
             app: appID,
             kind: draft.kind,
-            title: trimmed(draft.title),
+            title: draft.value(for: .title),
             fields: fields(for: draft),
             context: context,
             clientId: clientID

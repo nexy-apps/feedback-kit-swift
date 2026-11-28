@@ -12,6 +12,14 @@ enum FeedbackKind: String, Codable, CaseIterable, Sendable {
         case .request: "改善の依頼"
         }
     }
+
+    /// この種類のタブに並べる項目（題名を除く。並べる順）
+    var fields: [FeedbackField] {
+        switch self {
+        case .bug: [.steps, .actual, .expected, .frequency]
+        case .request: [.want, .benefit]
+        }
+    }
 }
 
 /// 不具合の起きる頻度
@@ -57,6 +65,36 @@ enum FeedbackField: String, CaseIterable, Sendable {
         case .benefit: "あると何が楽になるか"
         }
     }
+
+    /// 書かないと送れない項目か
+    var isRequired: Bool {
+        switch self {
+        case .expected, .benefit: false
+        case .title, .steps, .actual, .frequency, .want: true
+        }
+    }
+
+    /// 文字数の上限（選ぶ項目の起きる頻度にはない）
+    var limit: Int? {
+        switch self {
+        case .title: FeedbackLimits.titleMax
+        case .frequency: nil
+        case .steps, .actual, .expected, .want, .benefit: FeedbackLimits.textMax
+        }
+    }
+
+    /// 文で書く項目なら、書きかけの中の場所（起きる頻度は選ぶ項目なので nil）
+    var textKeyPath: WritableKeyPath<FeedbackDraft, String>? {
+        switch self {
+        case .title: \.title
+        case .steps: \.steps
+        case .actual: \.actual
+        case .expected: \.expected
+        case .want: \.want
+        case .benefit: \.benefit
+        case .frequency: nil
+        }
+    }
 }
 
 /// 書きかけの中身。タブを切り替えても両方の種類の中身をとっておく（題名は共通）
@@ -70,11 +108,11 @@ struct FeedbackDraft: Equatable, Sendable {
     var want = ""
     var benefit = ""
 
-    /// 何も書いていないか（ウインドウを閉じるときの判断などに使う）
-    var isEmpty: Bool {
-        [title, steps, actual, expected, want, benefit].allSatisfy {
-            $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        } && frequency == nil
+    /// 項目の送る値。文は前後の空白と改行を消したもの、起きる頻度は送る名前（always など）。
+    /// 書いていなければ空
+    func value(for field: FeedbackField) -> String {
+        guard let keyPath = field.textKeyPath else { return frequency?.rawValue ?? "" }
+        return self[keyPath: keyPath].trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 

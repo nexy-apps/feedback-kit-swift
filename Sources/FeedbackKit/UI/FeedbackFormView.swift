@@ -37,15 +37,13 @@ struct FeedbackFormView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     TitleField(text: $model.draft.title, problem: model.problems[.title])
 
-                    switch model.draft.kind {
-                    case .bug:
-                        TextArea(field: .steps, required: true, text: $model.draft.steps, problem: model.problems[.steps])
-                        TextArea(field: .actual, required: true, text: $model.draft.actual, problem: model.problems[.actual])
-                        TextArea(field: .expected, required: false, text: $model.draft.expected, problem: model.problems[.expected])
-                        FrequencyPicker(selection: $model.draft.frequency, problem: model.problems[.frequency])
-                    case .request:
-                        TextArea(field: .want, required: true, text: $model.draft.want, problem: model.problems[.want])
-                        TextArea(field: .benefit, required: false, text: $model.draft.benefit, problem: model.problems[.benefit])
+                    // いまの種類のタブの項目を、決まった順に並べる
+                    ForEach(model.draft.kind.fields, id: \.self) { field in
+                        if let keyPath = field.textKeyPath {
+                            TextArea(field: field, text: $model.draft[dynamicMember: keyPath], problem: model.problems[field])
+                        } else {
+                            FrequencyPicker(selection: $model.draft.frequency, problem: model.problems[field])
+                        }
                     }
 
                     ImageAttachmentArea(model: model)
@@ -98,6 +96,11 @@ struct FeedbackFormView: View {
 
 // MARK: - 項目
 
+private extension FeedbackField {
+    /// 見出しの横に出す「必須」「任意」
+    var requirementNote: String { isRequired ? "必須" : "任意" }
+}
+
 /// 項目の見出し（名前・必須か任意か・文字数）
 private struct FieldHeader: View {
     let title: String
@@ -139,9 +142,9 @@ private struct TitleField: View {
         VStack(alignment: .leading, spacing: 4) {
             FieldHeader(
                 title: FeedbackField.title.label,
-                note: "必須・短く",
+                note: FeedbackField.title.requirementNote + "・短く",
                 count: FeedbackLimits.count(text),
-                limit: FeedbackLimits.titleMax
+                limit: FeedbackField.title.limit
             )
             TextField(FeedbackField.title.label, text: $text, prompt: Text("例：ウインドウが閉じない"))
                 .textFieldStyle(.roundedBorder)
@@ -158,7 +161,6 @@ private struct TitleField: View {
 
 private struct TextArea: View {
     let field: FeedbackField
-    let required: Bool
     @Binding var text: String
     let problem: FieldProblem?
 
@@ -166,9 +168,9 @@ private struct TextArea: View {
         VStack(alignment: .leading, spacing: 4) {
             FieldHeader(
                 title: field.label,
-                note: required ? "必須" : "任意",
+                note: field.requirementNote,
                 count: FeedbackLimits.count(text),
-                limit: FeedbackLimits.textMax
+                limit: field.limit
             )
             TextEditor(text: $text)
                 .font(.body)
@@ -192,7 +194,7 @@ private struct FrequencyPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            FieldHeader(title: FeedbackField.frequency.label, note: "必須")
+            FieldHeader(title: FeedbackField.frequency.label, note: FeedbackField.frequency.requirementNote)
             Picker(FeedbackField.frequency.label, selection: $selection) {
                 ForEach(Frequency.allCases, id: \.self) { frequency in
                     Text(frequency.label).tag(Optional(frequency))

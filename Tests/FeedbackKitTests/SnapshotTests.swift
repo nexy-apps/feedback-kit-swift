@@ -42,9 +42,7 @@ struct SnapshotTests {
             try ImageTests.makeJPEGWithGPS(width: 640, height: 400),
             try ImageTests.makeJPEGWithGPS(width: 300, height: 500),
         ])
-        for _ in 0..<200 where model.processingCount > 0 {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        try await FormModelTests.waitForImages(model)
         await model.send()
         try render(model, name: "3-bug-rate-limited")
 
