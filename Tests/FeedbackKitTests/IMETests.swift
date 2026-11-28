@@ -41,6 +41,68 @@ struct IMETests {
         RunLoop.main.run(until: Date().addingTimeInterval(0.1))
     }
 
+    /// 変換中の文字を入れる（「あ」を確定させたあと「にほんご」を変換中にする）
+    static func compose(_ textView: NSTextView, in window: NSWindow) {
+        window.makeFirstResponder(textView)
+        textView.insertText("あ", replacementRange: NSRange(location: NSNotFound, length: 0))
+        textView.setMarkedText("にほんご", selectedRange: NSRange(location: 4, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
+        #expect(textView.hasMarkedText())
+    }
+
+    /// ウインドウの左上の空いているところ（種類のタブの左）
+    static let blankPoint = NSPoint(x: 10, y: 890)
+
+    @Test func 空いているところをクリックすると確定してフォーカスが外れる() throws {
+        let form = try Self.makeForm()
+        let steps = form.textViews[0]
+        Self.compose(steps, in: form.window)
+        CompositionCommitter.endEditingIfOutside(clickAt: Self.blankPoint, in: form.window)
+        #expect(form.window.firstResponder !== steps)
+        #expect(steps.string == "あにほんご")
+        #expect(form.model.draft.steps == "あにほんご")
+    }
+
+    @Test func 題名を書いているときも空いているところで確定する() throws {
+        let form = try Self.makeForm()
+        form.window.makeFirstResponder(form.titleField)
+        let editor = try #require(form.window.fieldEditor(false, for: form.titleField) as? NSTextView)
+        Self.compose(editor, in: form.window)
+        CompositionCommitter.endEditingIfOutside(clickAt: Self.blankPoint, in: form.window)
+        #expect(form.model.draft.title == "あにほんご")
+    }
+
+    @Test func 書いている欄の中をクリックしてもフォーカスは外れない() throws {
+        let form = try Self.makeForm()
+        let steps = form.textViews[0]
+        Self.compose(steps, in: form.window)
+        let container = try #require(steps.enclosingScrollView)
+        let inside = container.convert(NSPoint(x: container.bounds.midX, y: container.bounds.midY), to: nil)
+        CompositionCommitter.endEditingIfOutside(clickAt: inside, in: form.window)
+        #expect(form.window.firstResponder === steps)
+        #expect(steps.hasMarkedText())
+    }
+
+    @Test func ほかのウインドウに移ると確定してカーソルは欄に残る() throws {
+        let form = try Self.makeForm()
+        let steps = form.textViews[0]
+        Self.compose(steps, in: form.window)
+        CompositionCommitter.commitMarkedText(in: form.window)
+        #expect(form.window.firstResponder === steps)
+        #expect(!steps.hasMarkedText())
+        #expect(form.model.draft.steps == "あにほんご")
+    }
+
+    @Test func 題名もほかのウインドウに移ると確定する() throws {
+        let form = try Self.makeForm()
+        form.window.makeFirstResponder(form.titleField)
+        let editor = try #require(form.window.fieldEditor(false, for: form.titleField) as? NSTextView)
+        Self.compose(editor, in: form.window)
+        CompositionCommitter.commitMarkedText(in: form.window)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        #expect(!editor.hasMarkedText())
+        #expect(form.model.draft.title == "あにほんご")
+    }
+
     @Test func 文の欄からほかの文の欄へ移ると確定する() throws {
         let form = try Self.makeForm()
         let steps = form.textViews[0]

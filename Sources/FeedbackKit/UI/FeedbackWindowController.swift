@@ -9,6 +9,7 @@ final class FeedbackWindowController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private var model: FeedbackFormModel?
     private var keyMonitor: Any?
+    private var mouseMonitor: Any?
 
     func show(_ configuration: FeedbackConfiguration) {
         if let window, let model {
@@ -42,6 +43,7 @@ final class FeedbackWindowController: NSObject, NSWindowDelegate {
         self.window = window
         self.model = model
         installKeyMonitor()
+        installMouseMonitor()
         bringToFront(window)
     }
 
@@ -56,8 +58,30 @@ final class FeedbackWindowController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        // 変換中の文字があれば確定させてから閉じる（書きかけに残るように）
+        if let window { CompositionCommitter.commitMarkedText(in: window) }
         // 受け付けたあとに閉じたら、次は新しいフォームから始める
         if model?.accepted != nil { model?.startOver() }
+    }
+
+    func windowDidResignKey(_ notification: Notification) {
+        // ほかのウインドウやアプリに移ったら、変換中の文字を確定させる（カーソルは欄に残す）
+        if let window { CompositionCommitter.commitMarkedText(in: window) }
+    }
+
+    /// フォームのウインドウの中のクリックを見る。書いている欄の外をクリックしたら、欄からフォーカスを外す
+    /// （空いているところ・選択肢・画像の欄などをクリックしても、変換中の文字が確定するように）
+    private func installMouseMonitor() {
+        guard mouseMonitor == nil else { return }
+        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+            nonisolated(unsafe) let event = event
+            MainActor.assumeIsolated {
+                guard let window = self?.window, event.window === window else { return }
+                CompositionCommitter.endEditingIfOutside(clickAt: event.locationInWindow, in: window)
+            }
+            // クリックそのものは、いつもどおり届ける
+            return event
+        }
     }
 
     /// フォームのウインドウでのキー操作を受ける。
