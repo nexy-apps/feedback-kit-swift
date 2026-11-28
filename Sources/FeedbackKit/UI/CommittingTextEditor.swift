@@ -81,12 +81,15 @@ final class CommittingTextView: NSTextView {
     var onCommitMarkedText: (() -> Void)?
 
     override func resignFirstResponder() -> Bool {
-        if hasMarkedText() {
-            // 変換中の文字をふつうの文字にし、入力の仕組みの側の変換も終わらせる（二重に入らないように）
-            unmarkText()
-            inputContext?.discardMarkedText()
-            onCommitMarkedText?()
-        }
+        commitMarkedText()
         return super.resignFirstResponder()
+    }
+
+    /// 変換中の文字をふつうの文字にし、入力の仕組みの側の変換も終わらせる（二重に入らないように）
+    func commitMarkedText() {
+        guard hasMarkedText() else { return }
+        unmarkText()
+        inputContext?.discardMarkedText()
+        onCommitMarkedText?()
     }
 }
