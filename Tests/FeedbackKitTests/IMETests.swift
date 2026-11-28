@@ -7,11 +7,18 @@ import Testing
 @MainActor
 struct IMETests {
     /// フォームをウインドウに載せ、文の欄（複数行）と題名の欄を探す
+    @MainActor
     struct Form {
         let model: FeedbackFormModel
         let window: NSWindow
         let textViews: [NSTextView]
         let titleField: NSTextField
+
+        /// 題名の欄にフォーカスを移し、書くときに使うフィールドエディタを返す
+        func focusTitle() throws -> NSTextView {
+            window.makeFirstResponder(titleField)
+            return try #require(window.fieldEditor(false, for: titleField) as? NSTextView)
+        }
     }
 
     static func makeForm() throws -> Form {
@@ -31,22 +38,19 @@ struct IMETests {
         return Form(model: model, window: window, textViews: textViews, titleField: titleField)
     }
 
-    /// 「あ」を確定させたあと「にほんご」を変換中にしてから、next にフォーカスを移す
-    static func typeAndLeave(_ textView: NSTextView, in window: NSWindow, to next: NSResponder) {
-        window.makeFirstResponder(textView)
-        textView.insertText("あ", replacementRange: NSRange(location: NSNotFound, length: 0))
-        textView.setMarkedText("にほんご", selectedRange: NSRange(location: 4, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
-        #expect(textView.hasMarkedText())
-        window.makeFirstResponder(next)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
-    }
-
     /// 変換中の文字を入れる（「あ」を確定させたあと「にほんご」を変換中にする）
     static func compose(_ textView: NSTextView, in window: NSWindow) {
         window.makeFirstResponder(textView)
         textView.insertText("あ", replacementRange: NSRange(location: NSNotFound, length: 0))
         textView.setMarkedText("にほんご", selectedRange: NSRange(location: 4, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
         #expect(textView.hasMarkedText())
+    }
+
+    /// 変換中の文字を入れてから、next にフォーカスを移す
+    static func typeAndLeave(_ textView: NSTextView, in window: NSWindow, to next: NSResponder) {
+        compose(textView, in: window)
+        window.makeFirstResponder(next)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
     }
 
     /// ウインドウの左上の空いているところ（種類のタブの左）
@@ -64,8 +68,7 @@ struct IMETests {
 
     @Test func 題名を書いているときも空いているところで確定する() throws {
         let form = try Self.makeForm()
-        form.window.makeFirstResponder(form.titleField)
-        let editor = try #require(form.window.fieldEditor(false, for: form.titleField) as? NSTextView)
+        let editor = try form.focusTitle()
         Self.compose(editor, in: form.window)
         CompositionCommitter.endEditingIfOutside(clickAt: Self.blankPoint, in: form.window)
         #expect(form.model.draft.title == "あにほんご")
@@ -94,8 +97,7 @@ struct IMETests {
 
     @Test func 題名もほかのウインドウに移ると確定する() throws {
         let form = try Self.makeForm()
-        form.window.makeFirstResponder(form.titleField)
-        let editor = try #require(form.window.fieldEditor(false, for: form.titleField) as? NSTextView)
+        let editor = try form.focusTitle()
         Self.compose(editor, in: form.window)
         CompositionCommitter.commitMarkedText(in: form.window)
         RunLoop.main.run(until: Date().addingTimeInterval(0.1))
@@ -122,8 +124,7 @@ struct IMETests {
 
     @Test func 題名から文の欄へ移ると確定する() throws {
         let form = try Self.makeForm()
-        form.window.makeFirstResponder(form.titleField)
-        let editor = try #require(form.window.fieldEditor(false, for: form.titleField) as? NSTextView)
+        let editor = try form.focusTitle()
         Self.typeAndLeave(editor, in: form.window, to: form.textViews[0])
         #expect(form.model.draft.title == "あにほんご")
     }
@@ -131,9 +132,7 @@ struct IMETests {
     @Test func 変換中の文字は確定するまで書きかけに入れない() throws {
         let form = try Self.makeForm()
         let steps = form.textViews[0]
-        form.window.makeFirstResponder(steps)
-        steps.insertText("あ", replacementRange: NSRange(location: NSNotFound, length: 0))
-        steps.setMarkedText("にほんご", selectedRange: NSRange(location: 4, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
+        Self.compose(steps, in: form.window)
         #expect(form.model.draft.steps == "あ")
         // 確定（変換中の文字を入れる）すると入る
         steps.insertText("日本語", replacementRange: steps.markedRange())

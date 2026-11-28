@@ -29,10 +29,6 @@ struct CommittingTextEditor: NSViewRepresentable {
         textView.string = text
         textView.delegate = context.coordinator
         textView.setAccessibilityLabel(accessibilityLabel)
-        textView.onCommitMarkedText = { [weak coordinator = context.coordinator, weak textView] in
-            guard let textView else { return }
-            coordinator?.push(textView.string)
-        }
 
         let scrollView = NSScrollView()
         scrollView.drawsBackground = false
@@ -63,33 +59,32 @@ struct CommittingTextEditor: NSViewRepresentable {
             self.text = text
         }
 
-        func push(_ value: String) {
-            if text.wrappedValue != value { text.wrappedValue = value }
-        }
-
         func textDidChange(_ notification: Notification) {
             // 変換中の文字は、確定するまで書きかけに入れない
-            guard let textView = notification.object as? NSTextView, !textView.hasMarkedText() else { return }
-            push(textView.string)
+            guard let textView = notification.object as? NSTextView, !textView.hasMarkedText(),
+                  text.wrappedValue != textView.string
+            else { return }
+            text.wrappedValue = textView.string
         }
     }
 }
 
 /// フォーカスが離れるときに、変換中の文字を確定させる NSTextView
 final class CommittingTextView: NSTextView {
-    /// 変換中の文字を確定させたあとに呼ぶ
-    var onCommitMarkedText: (() -> Void)?
-
     override func resignFirstResponder() -> Bool {
-        commitMarkedText()
+        commitComposition()
         return super.resignFirstResponder()
     }
+}
 
-    /// 変換中の文字をふつうの文字にし、入力の仕組みの側の変換も終わらせる（二重に入らないように）
-    func commitMarkedText() {
+extension NSTextView {
+    /// 変換中の文字をふつうの文字として確定させる。
+    /// 入力の仕組みの側の変換も終わらせ（二重に入らないように）、文が変わったことを知らせる
+    /// （欄の持ち主が、確定した文を書きかけに入れられるように）
+    func commitComposition() {
         guard hasMarkedText() else { return }
         unmarkText()
         inputContext?.discardMarkedText()
-        onCommitMarkedText?()
+        didChangeText()
     }
 }
