@@ -126,9 +126,7 @@ struct ClientTests {
 
         let captured = try #require(StubURLProtocol.captured.withLock { $0.last })
         #expect(captured.request.httpMethod == "POST")
-        let contentType = try #require(captured.request.value(forHTTPHeaderField: "Content-Type"))
-        let boundary = String(contentType.dropFirst("multipart/form-data; boundary=".count))
-        let parts = try parseMultipart(captured.body, boundary: boundary)
+        let parts = try parseMultipart(captured.body, contentType: captured.request.value(forHTTPHeaderField: "Content-Type"))
         #expect(parts.count == 2)
         #expect(parts[0].body == (try payload.jsonData()))
         #expect(parts[1].body == image)

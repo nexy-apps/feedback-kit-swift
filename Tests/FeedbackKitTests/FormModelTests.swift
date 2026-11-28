@@ -20,10 +20,12 @@ struct FormModelTests {
         )
     }
 
-    /// 見本の画像（縮めたあとの形）を 1 枚作る
-    static func sampleImage() throws -> AttachedImage {
-        let jpeg = try ImageProcessor.makeJPEG(from: ImageTests.makeJPEGWithGPS(width: 64, height: 48))
-        return AttachedImage(jpeg: jpeg, thumbnail: try #require(NSImage(data: jpeg)))
+    /// 画像を縮め終わるのを待つ（4 秒まで）
+    static func waitForImages(_ model: FeedbackFormModel) async throws {
+        for _ in 0..<200 where model.processingCount > 0 {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(model.processingCount == 0, "画像を縮め終わらなかった")
     }
 
     @Test func 送れたら受け付けましたにして書きかけを消す() async throws {
@@ -108,15 +110,20 @@ struct FormModelTests {
         await model.send()
 
         let ids = try transport.requests.map { request -> String in
-            let contentType = try #require(request.value(forHTTPHeaderField: "Content-Type"))
-            let boundary = String(contentType.dropFirst("multipart/form-data; boundary=".count))
-            let report = try parseMultipart(try #require(request.httpBody), boundary: boundary)[0].body
+            let report = try parseMultipart(request: request)[0].body
             let json = try #require(try JSONSerialization.jsonObject(with: report) as? [String: Any])
             return try #require(json["clientId"] as? String)
         }
         #expect(ids.count == 2)
         #expect(ids[0] == ids[1])
         #expect(ids[0] == defaults.string(forKey: ClientIDStore.key))
+    }
+
+    @Test func 中継の理由を項目の問題にする() {
+        #expect(FeedbackFormModel.problem(for: .title, code: "too_long") == .tooLong(limit: 100))
+        #expect(FeedbackFormModel.problem(for: .steps, code: "too_long") == .tooLong(limit: 5_000))
+        #expect(FeedbackFormModel.problem(for: .frequency, code: "too_long") == .missing)
+        #expect(FeedbackFormModel.problem(for: .want, code: "missing") == .missing)
     }
 
     @Test func 改善の依頼では版だけを見せる() {
@@ -130,14 +137,11 @@ struct FormModelTests {
         let model = Self.makeModel(transport: FakeTransport([]))
         let data = try ImageTests.makeJPEGWithGPS(width: 64, height: 48)
         model.addImages(data: [data, data, data, data])
-        #expect(model.imageMessage == "画像は 3 枚まで添付できます。")
+        #expect(model.imageMessage == FeedbackFormModel.Message.tooManyImages)
         #expect(model.processingCount == 3)
         #expect(!model.canAddImages)
 
-        // 縮め終わるのを待つ
-        for _ in 0..<200 where model.processingCount > 0 {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        try await Self.waitForImages(model)
         #expect(model.images.count == 3)
 
         model.removeImage(model.images[0].id)
@@ -148,11 +152,9 @@ struct FormModelTests {
     @Test func 読めないものは知らせる() async throws {
         let model = Self.makeModel(transport: FakeTransport([]))
         model.addImages(data: [Data("not an image".utf8)])
-        for _ in 0..<200 where model.processingCount > 0 {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        try await Self.waitForImages(model)
         #expect(model.images.isEmpty)
-        #expect(model.imageMessage == "画像として読めないファイルがありました。")
+        #expect(model.imageMessage == FeedbackFormModel.Message.unreadableImage)
     }
 }
 

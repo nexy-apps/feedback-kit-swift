@@ -89,6 +89,25 @@ struct ValidationTests {
         #expect(ReportBuilder.validate(draft).isEmpty)
     }
 
+    @Test func 項目の決まり() {
+        // 仕様の 3 の節の表のとおり
+        #expect(FeedbackKind.bug.fields == [.steps, .actual, .expected, .frequency])
+        #expect(FeedbackKind.request.fields == [.want, .benefit])
+        #expect(FeedbackField.allCases.filter { !$0.isRequired } == [.expected, .benefit])
+        #expect(FeedbackField.title.limit == 100)
+        #expect(FeedbackField.frequency.limit == nil)
+        #expect(FeedbackField.allCases.filter { $0.textKeyPath == nil } == [.frequency])
+    }
+
+    @Test func 送る値は前後の空白を消したもの() {
+        var draft = FeedbackDraft()
+        draft.steps = "  書いた \n"
+        #expect(draft.value(for: .steps) == "書いた")
+        #expect(draft.value(for: .frequency) == "")
+        draft.frequency = .sometimes
+        #expect(draft.value(for: .frequency) == "sometimes")
+    }
+
     @Test func 文字数はコードポイントで数える() {
         #expect(FeedbackLimits.count("あいう") == 3)
         #expect(FeedbackLimits.count("👍") == 1)

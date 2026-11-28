@@ -3,6 +3,12 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
+/// 添付する画像の元（ファイルか、貼り付け・ドラッグで来たデータ）
+enum ImageSource: Sendable {
+    case url(URL)
+    case data(Data)
+}
+
 /// 画像を縮めて、付加情報のない JPEG にする（仕様の 7・12 の節）
 enum ImageProcessor {
     enum Failure: Error, Equatable {
@@ -14,6 +20,27 @@ enum ImageProcessor {
 
     /// 試す JPEG の質。上から順に試し、1 MiB に収まったところで止める
     static let qualities: [Double] = [0.85, 0.75, 0.65, 0.55, 0.45]
+
+    /// 元から JPEG を作る。重いので、画面の動きとは別のところで行う
+    static func process(_ source: ImageSource) async -> Result<Data, Failure> {
+        await Task.detached(priority: .userInitiated) {
+            do {
+                switch source {
+                case .url(let url):
+                    // ファイルを選ぶ画面で選んだファイルは、読む間だけ許可を得る
+                    let accessing = url.startAccessingSecurityScopedResource()
+                    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                    return .success(try makeJPEG(from: url))
+                case .data(let data):
+                    return .success(try makeJPEG(from: data))
+                }
+            } catch let failure as Failure {
+                return .failure(failure)
+            } catch {
+                return .failure(.unreadable)
+            }
+        }.value
+    }
 
     static func makeJPEG(from data: Data) throws -> Data {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { throw Failure.unreadable }

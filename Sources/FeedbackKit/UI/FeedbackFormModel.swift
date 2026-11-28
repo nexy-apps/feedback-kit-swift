@@ -1,7 +1,6 @@
 import AppKit
 import Foundation
 import Observation
-import UniformTypeIdentifiers
 
 /// アプリから渡してもらうもの
 struct FeedbackConfiguration: Equatable, Sendable {
@@ -22,6 +21,13 @@ struct AttachedImage: Identifiable {
 @MainActor
 @Observable
 final class FeedbackFormModel {
+    /// 画面に出す知らせの文
+    enum Message {
+        static let fixProblems = "赤い字の項目を直してから送ってください。"
+        static let unreadableImage = "画像として読めないファイルがありました。"
+        static let tooManyImages = "画像は \(FeedbackLimits.imageCountMax) 枚まで添付できます。"
+    }
+
     var configuration: FeedbackConfiguration
     var draft = FeedbackDraft()
     private(set) var images: [AttachedImage] = []
@@ -78,7 +84,7 @@ final class FeedbackFormModel {
         errorMessage = nil
         problems = ReportBuilder.validate(draft)
         guard problems.isEmpty else {
-            errorMessage = "赤い字の項目を直してから送ってください。"
+            errorMessage = Message.fixProblems
             return
         }
 
@@ -118,8 +124,8 @@ final class FeedbackFormModel {
 
     /// 中継の invalid_request の fields の理由を、項目の問題にする
     static func problem(for field: FeedbackField, code: String) -> FieldProblem {
-        guard code == "too_long" else { return .missing }
-        return .tooLong(limit: field == .title ? FeedbackLimits.titleMax : FeedbackLimits.textMax)
+        guard code == "too_long", let limit = field.limit else { return .missing }
+        return .tooLong(limit: limit)
     }
 
     /// 「受け付けました」の画面から、新しく書き始める
@@ -146,94 +152,39 @@ final class FeedbackFormModel {
         addImages(sources: data.map { .data($0) })
     }
 
-    enum ImageSource: Sendable {
-        case url(URL)
-        case data(Data)
-    }
-
     func addImages(sources: [ImageSource]) {
         // 送っている間に足すと、送れたときに送っていない画像まで消えるので受けない
         guard !isSending else { return }
         imageMessage = nil
         let room = FeedbackLimits.imageCountMax - images.count - processingCount
         if sources.count > room {
-            imageMessage = "画像は \(FeedbackLimits.imageCountMax) 枚まで添付できます。"
+            imageMessage = Message.tooManyImages
         }
         for source in sources.prefix(max(room, 0)) {
             processingCount += 1
             Task {
-                let result = await Self.process(source)
+                let result = await ImageProcessor.process(source)
                 processingCount -= 1
                 switch result {
                 case .success(let jpeg):
-                    guard let thumbnail = NSImage(data: jpeg) else {
-                        imageMessage = "画像として読めないファイルがありました。"
-                        return
+                    if let thumbnail = NSImage(data: jpeg) {
+                        images.append(AttachedImage(jpeg: jpeg, thumbnail: thumbnail))
+                    } else {
+                        imageMessage = Message.unreadableImage
                     }
-                    images.append(AttachedImage(jpeg: jpeg, thumbnail: thumbnail))
                 case .failure:
-                    imageMessage = "画像として読めないファイルがありました。"
+                    imageMessage = Message.unreadableImage
                 }
             }
         }
-    }
-
-    /// 画像を縮める（重いので画面の動きとは別のところで行う）
-    nonisolated static func process(_ source: ImageSource) async -> Result<Data, ImageProcessor.Failure> {
-        await Task.detached(priority: .userInitiated) {
-            do {
-                switch source {
-                case .url(let url):
-                    // ファイルを選ぶ画面で選んだファイルは、読む間だけ許可を得る
-                    let accessing = url.startAccessingSecurityScopedResource()
-                    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-                    return .success(try ImageProcessor.makeJPEG(from: url))
-                case .data(let data):
-                    return .success(try ImageProcessor.makeJPEG(from: data))
-                }
-            } catch let failure as ImageProcessor.Failure {
-                return .failure(failure)
-            } catch {
-                return .failure(.unreadable)
-            }
-        }.value
     }
 
     // MARK: - 貼り付け
 
-    /// 貼り付けの中身に画像があれば添付する。添付したら true（文字の貼り付けは行わない）。
-    /// 画像のファイルか、文字を含まない画像のデータのときだけ画像として扱う
-    /// （文字と画像の両方があるときは、ふつうの文字の貼り付けにする）
+    /// 貼り付けの中身に画像があれば添付する。添付したら true（文字の貼り付けは行わない）
     func pasteImages(from pasteboard: NSPasteboard) -> Bool {
-        guard !isSending else { return false }
-        let urls = Self.imageFileURLs(in: pasteboard)
-        if !urls.isEmpty {
-            addImages(urls: urls)
-            return true
-        }
-        let types = pasteboard.types ?? []
-        if types.contains(.string) { return false }
-        let imageTypes: [NSPasteboard.PasteboardType] = [
-            .png, .tiff,
-            NSPasteboard.PasteboardType(UTType.jpeg.identifier),
-            NSPasteboard.PasteboardType(UTType.heic.identifier),
-        ]
-        guard let type = imageTypes.first(where: types.contains), let data = pasteboard.data(forType: type) else {
-            return false
-        }
-        addImages(data: [data])
+        guard !isSending, let sources = PasteboardImages.sources(in: pasteboard) else { return false }
+        addImages(sources: sources)
         return true
-    }
-
-    /// 貼り付けの中身から、画像のファイルの URL を取り出す
-    static func imageFileURLs(in pasteboard: NSPasteboard) -> [URL] {
-        let options: [NSPasteboard.ReadingOptionKey: Any] = [.urlReadingFileURLsOnly: true]
-        let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
-        return urls.filter(isImageFile)
-    }
-
-    static func isImageFile(_ url: URL) -> Bool {
-        guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
-        return type.conforms(to: .image)
     }
 }

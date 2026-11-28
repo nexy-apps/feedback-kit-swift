@@ -39,6 +39,19 @@ func parseMultipart(_ data: Data, boundary: String) throws -> [Part] {
     return parts
 }
 
+/// リクエストの Content-Type から区切りを読み、本文を部分に分ける
+func parseMultipart(_ body: Data, contentType: String?) throws -> [Part] {
+    let prefix = "multipart/form-data; boundary="
+    let contentType = try #require(contentType)
+    #expect(contentType.hasPrefix(prefix))
+    return try parseMultipart(body, boundary: String(contentType.dropFirst(prefix.count)))
+}
+
+/// 送るリクエストの本文を部分に分ける
+func parseMultipart(request: URLRequest) throws -> [Part] {
+    try parseMultipart(try #require(request.httpBody), contentType: request.value(forHTTPHeaderField: "Content-Type"))
+}
+
 struct MultipartTests {
     static func samplePayload() -> ReportPayload {
         ReportBuilder.payload(
@@ -91,11 +104,11 @@ struct MultipartTests {
         #expect(request.url?.absoluteString == "https://feedback.example.workers.dev/api/reports")
         #expect(request.timeoutInterval == 30)
         #expect(request.value(forHTTPHeaderField: "Accept") == "application/json")
-        let contentType = try #require(request.value(forHTTPHeaderField: "Content-Type"))
-        #expect(contentType.hasPrefix("multipart/form-data; boundary="))
-        let boundary = String(contentType.dropFirst("multipart/form-data; boundary=".count))
-        let parts = try parseMultipart(try #require(request.httpBody), boundary: boundary)
-        #expect(parts.map(\.disposition).count == 2)
+        let parts = try parseMultipart(request: request)
+        #expect(parts.map(\.disposition) == [
+            "form-data; name=\"report\"",
+            "form-data; name=\"image\"; filename=\"image-1.jpg\"",
+        ])
     }
 
     @Test(arguments: [
