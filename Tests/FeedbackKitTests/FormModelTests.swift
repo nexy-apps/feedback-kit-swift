@@ -1,0 +1,207 @@
+import AppKit
+import Foundation
+import Testing
+@testable import FeedbackKit
+
+/// フォームの送る動き（送れたら消す・失敗したら残す・送っている間は押せない）
+@MainActor
+struct FormModelTests {
+    static func makeModel(transport: FakeTransport, defaults: UserDefaults = ClientIDStoreTests.makeDefaults()) -> FeedbackFormModel {
+        FeedbackFormModel(
+            configuration: FeedbackConfiguration(
+                appID: "app.nexy.Pinshelf",
+                appName: "Pinshelf",
+                endpoint: URL(string: "https://feedback.example.workers.dev")!,
+                settings: PayloadTests.settings
+            ),
+            client: FeedbackClient(transport: transport),
+            clientIDStore: ClientIDStore(defaults: defaults),
+            systemInfo: PayloadTests.system
+        )
+    }
+
+    /// 見本の画像（縮めたあとの形）を 1 枚作る
+    static func sampleImage() throws -> AttachedImage {
+        let jpeg = try ImageProcessor.makeJPEG(from: ImageTests.makeJPEGWithGPS(width: 64, height: 48))
+        return AttachedImage(jpeg: jpeg, thumbnail: try #require(NSImage(data: jpeg)))
+    }
+
+    @Test func 送れたら受け付けましたにして書きかけを消す() async throws {
+        let transport = FakeTransport([.http(status: 201, body: FakeTransport.acceptedBody, headers: [:])])
+        let model = Self.makeModel(transport: transport)
+        model.draft = ValidationTests.filledBug()
+
+        await model.send()
+
+        #expect(model.accepted?.issueUrl == URL(string: "https://github.com/nexy-apps/pinshelf/issues/12"))
+        #expect(model.draft == FeedbackDraft())
+        #expect(model.images.isEmpty)
+        #expect(model.errorMessage == nil)
+
+        model.startOver()
+        #expect(model.accepted == nil)
+    }
+
+    @Test func 失敗したら書きかけを残してcodeごとに知らせる() async throws {
+        let transport = FakeTransport([.http(status: 429, body: ResponseTests.errorJSON("rate_limited"), headers: [:])])
+        let model = Self.makeModel(transport: transport)
+        let draft = ValidationTests.filledBug()
+        model.draft = draft
+
+        await model.send()
+
+        #expect(model.accepted == nil)
+        #expect(model.draft == draft)
+        #expect(model.errorMessage?.contains("しばらくしてから送ってください") == true)
+        #expect(model.canSend)
+    }
+
+    @Test func 項目が足りなければ送らない() async {
+        let transport = FakeTransport([])
+        let model = Self.makeModel(transport: transport)
+        model.draft.title = "題名だけ"
+
+        await model.send()
+
+        #expect(transport.requests.isEmpty)
+        #expect(model.problems[.steps] == .missing)
+        #expect(model.problems[.title] == nil)
+        #expect(model.errorMessage != nil)
+
+        // 直したら、その項目の知らせは消える
+        model.draft.steps = "書いた"
+        model.clearProblemIfFixed()
+        #expect(model.problems[.steps] == nil)
+        #expect(model.problems[.actual] == .missing)
+    }
+
+    @Test func 送っている間は送るを押せない() async {
+        let holder = ModelHolder()
+        let transport = FakeTransport([.http(status: 201, body: FakeTransport.acceptedBody, headers: [:])]) {
+            await MainActor.run {
+                #expect(holder.model?.isSending == true)
+                #expect(holder.model?.canSend == false)
+            }
+        }
+        let model = Self.makeModel(transport: transport)
+        holder.model = model
+        model.draft = ValidationTests.filledRequest()
+
+        await model.send()
+        #expect(model.isSending == false)
+        #expect(transport.requests.count == 1)
+    }
+
+    @Test func 同じclientIdを送り続ける() async throws {
+        let defaults = ClientIDStoreTests.makeDefaults()
+        let transport = FakeTransport([
+            .http(status: 502, body: ResponseTests.errorJSON("upstream_failed"), headers: [:]),
+            .http(status: 201, body: FakeTransport.acceptedBody, headers: [:]),
+        ])
+        let model = Self.makeModel(transport: transport, defaults: defaults)
+        model.draft = ValidationTests.filledBug()
+        await model.send()
+        await model.send()
+
+        let ids = try transport.requests.map { request -> String in
+            let contentType = try #require(request.value(forHTTPHeaderField: "Content-Type"))
+            let boundary = String(contentType.dropFirst("multipart/form-data; boundary=".count))
+            let report = try parseMultipart(try #require(request.httpBody), boundary: boundary)[0].body
+            let json = try #require(try JSONSerialization.jsonObject(with: report) as? [String: Any])
+            return try #require(json["clientId"] as? String)
+        }
+        #expect(ids.count == 2)
+        #expect(ids[0] == ids[1])
+        #expect(ids[0] == defaults.string(forKey: ClientIDStore.key))
+    }
+
+    @Test func 改善の依頼では版だけを見せる() {
+        let model = Self.makeModel(transport: FakeTransport([]))
+        #expect(model.contextItems.count == 5)
+        model.draft.kind = .request
+        #expect(model.contextItems == [ContextItem(name: "版", value: "0.1.0（1）")])
+    }
+
+    @Test func 画像は3枚までで外せる() async throws {
+        let model = Self.makeModel(transport: FakeTransport([]))
+        let data = try ImageTests.makeJPEGWithGPS(width: 64, height: 48)
+        model.addImages(data: [data, data, data, data])
+        #expect(model.imageMessage == "画像は 3 枚まで添付できます。")
+        #expect(model.processingCount == 3)
+        #expect(!model.canAddImages)
+
+        // 縮め終わるのを待つ
+        for _ in 0..<200 where model.processingCount > 0 {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(model.images.count == 3)
+
+        model.removeImage(model.images[0].id)
+        #expect(model.images.count == 2)
+        #expect(model.canAddImages)
+    }
+
+    @Test func 読めないものは知らせる() async throws {
+        let model = Self.makeModel(transport: FakeTransport([]))
+        model.addImages(data: [Data("not an image".utf8)])
+        for _ in 0..<200 where model.processingCount > 0 {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(model.images.isEmpty)
+        #expect(model.imageMessage == "画像として読めないファイルがありました。")
+    }
+}
+
+/// 偽物の通信の中から、モデルを見るための入れ物
+@MainActor
+final class ModelHolder {
+    var model: FeedbackFormModel?
+}
+
+/// ⌘V の貼り付けで画像を添付するかの判断
+@MainActor
+struct PasteTests {
+    static func makePasteboard() -> NSPasteboard {
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("FeedbackKitTests-\(UUID().uuidString)"))
+        pasteboard.clearContents()
+        return pasteboard
+    }
+
+    @Test func 画像のデータだけなら添付する() throws {
+        let model = FormModelTests.makeModel(transport: FakeTransport([]))
+        let pasteboard = Self.makePasteboard()
+        pasteboard.setData(try ImageTests.makeJPEGWithGPS(width: 64, height: 48), forType: NSPasteboard.PasteboardType("public.jpeg"))
+        #expect(model.pasteImages(from: pasteboard))
+        #expect(model.processingCount == 1)
+    }
+
+    @Test func 文字があれば文字の貼り付けにする() throws {
+        let model = FormModelTests.makeModel(transport: FakeTransport([]))
+        let pasteboard = Self.makePasteboard()
+        pasteboard.declareTypes([.string, .png], owner: nil)
+        pasteboard.setString("書いた文", forType: .string)
+        pasteboard.setData(Data([0x89, 0x50]), forType: .png)
+        #expect(!model.pasteImages(from: pasteboard))
+        #expect(model.processingCount == 0)
+    }
+
+    @Test func 画像のファイルなら添付する() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "feedbackkit-\(UUID().uuidString).jpg")
+        try ImageTests.makeJPEGWithGPS(width: 64, height: 48).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let model = FormModelTests.makeModel(transport: FakeTransport([]))
+        let pasteboard = Self.makePasteboard()
+        // ファイルをコピーしたときは、ファイルの名前の文字も一緒に入る
+        pasteboard.writeObjects([url as NSURL, url.lastPathComponent as NSString])
+        #expect(model.pasteImages(from: pasteboard))
+        #expect(model.processingCount == 1)
+    }
+
+    @Test func 画像でないファイルは添付しない() throws {
+        let model = FormModelTests.makeModel(transport: FakeTransport([]))
+        let pasteboard = Self.makePasteboard()
+        pasteboard.writeObjects([URL(fileURLWithPath: "/tmp/memo.txt") as NSURL])
+        #expect(!model.pasteImages(from: pasteboard))
+    }
+}
