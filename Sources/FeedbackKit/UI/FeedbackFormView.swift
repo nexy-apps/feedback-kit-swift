@@ -81,6 +81,8 @@ struct FeedbackFormView: View {
                     Text("送っています…").foregroundStyle(.secondary)
                 }
                 Button("送る") {
+                    // 変換中の文字があれば確定させてから送る（欄からフォーカスを外すと確定する）
+                    NSApp.keyWindow?.makeFirstResponder(nil)
                     Task { await model.send() }
                 }
                 .keyboardShortcut(.return, modifiers: .command)
@@ -172,9 +174,7 @@ private struct TextArea: View {
                 count: FeedbackLimits.count(text),
                 limit: field.limit
             )
-            TextEditor(text: $text)
-                .font(.body)
-                .scrollContentBackground(.hidden)
+            CommittingTextEditor(text: $text, accessibilityLabel: field.label)
                 .padding(4)
                 .frame(minHeight: 64, maxHeight: 160)
                 .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 5))
@@ -182,7 +182,6 @@ private struct TextArea: View {
                     RoundedRectangle(cornerRadius: 5)
                         .stroke(problem != nil ? Color.red : Color(nsColor: .separatorColor))
                 }
-                .accessibilityLabel(field.label)
             ProblemText(problem: problem)
         }
     }
