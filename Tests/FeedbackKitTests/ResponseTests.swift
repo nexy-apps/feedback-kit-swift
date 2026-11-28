@@ -32,6 +32,25 @@ struct ResponseTests {
         #expect(result == .success(AcceptedReport(reportId: "k3f9abcdefgh1234", issueNumber: 3, issueUrl: nil)))
     }
 
+    @Test func JSONでない2xxは受け付けたことにしない() {
+        // ログインの画面や、別のサイトに送ってしまったとき
+        #expect(Self.parse(200, "<html>login</html>") == .failure(.unexpected(status: 200, code: nil)))
+        #expect(Self.parse(201, "") == .failure(.unexpected(status: 201, code: nil)))
+        #expect(Self.parse(200, #"{"hello":"world"}"#) == .failure(.unexpected(status: 200, code: nil)))
+    }
+
+    @Test func 型の違う項目があっても読める() {
+        // issueNumber が文字でも、受け付けたことは分かる
+        let accepted = Self.parse(201, #"{"ok":true,"reportId":"r","issueNumber":"12","issueUrl":null}"#)
+        #expect(accepted == .success(AcceptedReport(reportId: "r", issueNumber: nil, issueUrl: nil)))
+        // fields の値が並びでも読める
+        let invalid = Self.parse(400, #"{"ok":false,"error":{"code":"invalid_request","fields":{"title":["too_long"]}}}"#)
+        #expect(invalid == .failure(.invalidRequest(fields: ["title": "too_long"])))
+        // fields の形が分からなくても code は読める
+        let unknown = Self.parse(403, #"{"ok":false,"error":{"code":"unknown_app","fields":42}}"#)
+        #expect(unknown == .failure(.unknownApp))
+    }
+
     @Test func 中身の形が違う() {
         let result = Self.parse(400, #"{"ok":false,"error":{"code":"invalid_request","message":"…","fields":{"title":"too_long","steps":"missing"}}}"#)
         #expect(result == .failure(.invalidRequest(fields: ["title": "too_long", "steps": "missing"])))

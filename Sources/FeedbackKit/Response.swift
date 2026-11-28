@@ -87,34 +87,65 @@ enum SubmissionFailure: Error, Equatable, Sendable {
 
 /// 中継の返事を読む（仕様の 4 の節）
 enum ResponseParser {
-    private struct Body: Decodable {
-        struct ErrorBody: Decodable {
-            var code: String?
-            var message: String?
-            var fields: [String: String]?
-        }
+    /// 受け付けたときの本文。項目ごとに読み、型の違う項目は無いものとして扱う
+    private struct SuccessBody: Decodable {
         var ok: Bool?
         var reportId: String?
         var issueNumber: Int?
         var issueUrl: String?
-        var error: ErrorBody?
+
+        enum CodingKeys: String, CodingKey { case ok, reportId, issueNumber, issueUrl }
+
+        init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            ok = try? container.decodeIfPresent(Bool.self, forKey: .ok)
+            reportId = try? container.decodeIfPresent(String.self, forKey: .reportId)
+            issueNumber = try? container.decodeIfPresent(Int.self, forKey: .issueNumber)
+            issueUrl = try? container.decodeIfPresent(String.self, forKey: .issueUrl)
+        }
+    }
+
+    /// 断られたときの本文。code だけでも読めるよう、項目ごとに読む
+    private struct ErrorBody: Decodable {
+        var code: String?
+        var fields: [String: String] = [:]
+
+        enum RootKeys: String, CodingKey { case error }
+        enum ErrorKeys: String, CodingKey { case code, fields }
+
+        init(from decoder: any Decoder) throws {
+            let root = try decoder.container(keyedBy: RootKeys.self)
+            let error = try root.nestedContainer(keyedBy: ErrorKeys.self, forKey: .error)
+            code = try? error.decodeIfPresent(String.self, forKey: .code)
+            // fields の値は文字か、文字の並び（並びなら最初のもの）として読む
+            if let strings = try? error.decodeIfPresent([String: String].self, forKey: .fields) {
+                fields = strings
+            } else if let lists = try? error.decodeIfPresent([String: [String]].self, forKey: .fields) {
+                fields = lists.mapValues { $0.first ?? "" }
+            }
+        }
     }
 
     static func parse(data: Data, response: HTTPURLResponse) -> Result<AcceptedReport, SubmissionFailure> {
         let status = response.statusCode
-        let body = try? JSONDecoder().decode(Body.self, from: data)
 
-        if (200..<300).contains(status), body?.ok != false {
+        if (200..<300).contains(status) {
+            // 受け付けたと分かるのは、JSON で ok が true のときだけ。
+            // JSON でない 2xx（ログインの画面や、別のサイトに送ってしまったときなど）は失敗にする
+            guard let body = try? JSONDecoder().decode(SuccessBody.self, from: data), body.ok == true else {
+                return .failure(.unexpected(status: status, code: nil))
+            }
             return .success(AcceptedReport(
-                reportId: body?.reportId,
-                issueNumber: body?.issueNumber,
-                issueUrl: body?.issueUrl.flatMap(URL.init(string:))
+                reportId: body.reportId,
+                issueNumber: body.issueNumber,
+                issueUrl: body.issueUrl.flatMap(URL.init(string:))
             ))
         }
 
-        let code = body?.error?.code
+        let body = try? JSONDecoder().decode(ErrorBody.self, from: data)
+        let code = body?.code
         switch code {
-        case "invalid_request": return .failure(.invalidRequest(fields: body?.error?.fields ?? [:]))
+        case "invalid_request": return .failure(.invalidRequest(fields: body?.fields ?? [:]))
         case "unknown_app": return .failure(.unknownApp)
         case "platform_not_allowed": return .failure(.platformNotAllowed)
         case "origin_not_allowed", "turnstile_failed": return .failure(.forbidden(code: code ?? ""))

@@ -118,7 +118,8 @@ final class FeedbackWindowController: NSObject, NSWindowDelegate {
     }
 
     private func handleKey(_ event: NSEvent, in window: NSWindow) -> Bool {
-        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        // Caps Lock などは見ず、⌘・⇧・⌥・⌃ だけで比べる
+        let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
         guard flags == .command || flags == [.command, .shift],
               let key = event.charactersIgnoringModifiers?.lowercased()
         else { return false }
