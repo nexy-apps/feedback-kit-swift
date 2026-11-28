@@ -58,7 +58,8 @@ final class FeedbackFormModel {
         ReportBuilder.context(for: draft.kind, system: systemInfo, settings: configuration.settings)
     }
 
-    var canAddImages: Bool { images.count + processingCount < FeedbackLimits.imageCountMax }
+    /// 画像を足せるか（送っている間は足せない）
+    var canAddImages: Bool { !isSending && images.count + processingCount < FeedbackLimits.imageCountMax }
 
     /// 「送る」を押せるか
     var canSend: Bool { !isSending && processingCount == 0 }
@@ -151,6 +152,8 @@ final class FeedbackFormModel {
     }
 
     func addImages(sources: [ImageSource]) {
+        // 送っている間に足すと、送れたときに送っていない画像まで消えるので受けない
+        guard !isSending else { return }
         imageMessage = nil
         let room = FeedbackLimits.imageCountMax - images.count - processingCount
         if sources.count > room {
@@ -163,8 +166,10 @@ final class FeedbackFormModel {
                 processingCount -= 1
                 switch result {
                 case .success(let jpeg):
-                    guard images.count < FeedbackLimits.imageCountMax,
-                          let thumbnail = NSImage(data: jpeg) else { return }
+                    guard let thumbnail = NSImage(data: jpeg) else {
+                        imageMessage = "画像として読めないファイルがありました。"
+                        return
+                    }
                     images.append(AttachedImage(jpeg: jpeg, thumbnail: thumbnail))
                 case .failure:
                     imageMessage = "画像として読めないファイルがありました。"
@@ -200,6 +205,7 @@ final class FeedbackFormModel {
     /// 画像のファイルか、文字を含まない画像のデータのときだけ画像として扱う
     /// （文字と画像の両方があるときは、ふつうの文字の貼り付けにする）
     func pasteImages(from pasteboard: NSPasteboard) -> Bool {
+        guard !isSending else { return false }
         let urls = Self.imageFileURLs(in: pasteboard)
         if !urls.isEmpty {
             addImages(urls: urls)

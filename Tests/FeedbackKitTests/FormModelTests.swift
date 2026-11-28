@@ -81,6 +81,10 @@ struct FormModelTests {
             await MainActor.run {
                 #expect(holder.model?.isSending == true)
                 #expect(holder.model?.canSend == false)
+                // 送っている間は画像を足せない（送れたときに一緒に消えてしまうため）
+                #expect(holder.model?.canAddImages == false)
+                holder.model?.addImages(data: [Data([0xFF, 0xD8, 0xFF])])
+                #expect(holder.model?.processingCount == 0)
             }
         }
         let model = Self.makeModel(transport: transport)

@@ -28,6 +28,7 @@ struct FeedbackFormView: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
+            .disabled(model.isSending)
             .padding(.vertical, 12)
 
             Divider()
@@ -51,6 +52,8 @@ struct FeedbackFormView: View {
                     ContextPreview(kind: model.draft.kind, items: model.contextItems)
                 }
                 .padding(20)
+                // 送っている間は書き換えられないようにする（送れたら書きかけを消すため）
+                .disabled(model.isSending)
             }
 
             Divider()
