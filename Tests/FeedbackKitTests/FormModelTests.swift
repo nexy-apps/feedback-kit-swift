@@ -174,7 +174,7 @@ struct FormModelTests {
         let model = Self.makeModel(transport: FakeTransport([]))
         let data = try ImageTests.makeJPEGWithGPS(width: 64, height: 48)
         model.addImages(data: [data, data, data, data])
-        #expect(model.imageMessage == FeedbackFormModel.Message.tooManyImages)
+        #expect(model.imageMessage == FormText.tooManyImages)
         #expect(model.processingCount == 3)
         #expect(!model.canAddImages)
 
@@ -191,7 +191,7 @@ struct FormModelTests {
         model.addImages(data: [Data("not an image".utf8)])
         try await Self.waitForImages(model)
         #expect(model.images.isEmpty)
-        #expect(model.imageMessage == FeedbackFormModel.Message.unreadableImage)
+        #expect(model.imageMessage == FormText.unreadableImage)
     }
 }
 

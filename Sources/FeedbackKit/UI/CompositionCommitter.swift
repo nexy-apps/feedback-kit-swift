@@ -26,6 +26,11 @@ enum CompositionCommitter {
         window.makeFirstResponder(nil)
     }
 
+    /// 書いている欄からフォーカスを外す（変換中の文字は確定する）。「送る」の前などに使う
+    static func endEditing(in window: NSWindow?) {
+        window?.makeFirstResponder(nil)
+    }
+
     /// フォーカスは動かさずに、変換中の文字だけを確定させる（ほかのウインドウやアプリに移ったとき・閉じるとき）
     static func commitMarkedText(in window: NSWindow) {
         editingTextView(in: window)?.commitComposition()

@@ -46,13 +46,19 @@ struct SnapshotTests {
         await model.send()
         try render(model, name: "3-bug-rate-limited")
 
-        model.draft.kind = .request
-        model.draft.want = "名前の順に並べ替えたい"
-        model.errorMessage = nil
-        try render(model, name: "4-request")
+        let request = FormModelTests.makeModel(transport: FakeTransport([]))
+        request.draft = ValidationTests.filledBug()
+        request.draft.kind = .request
+        request.draft.want = "名前の順に並べ替えたい"
+        request.addImages(data: [
+            try ImageTests.makeJPEGWithGPS(width: 640, height: 400),
+            try ImageTests.makeJPEGWithGPS(width: 300, height: 500),
+        ])
+        try await FormModelTests.waitForImages(request)
+        try render(request, name: "4-request")
 
-        model.isContextExpanded = true
-        try render(model, name: "4b-request-context-open")
+        request.isContextExpanded = true
+        try render(request, name: "4b-request-context-open")
 
         let accepted = FormModelTests.makeModel(transport: FakeTransport([
             .http(status: 201, body: FakeTransport.acceptedBody, headers: [:]),
