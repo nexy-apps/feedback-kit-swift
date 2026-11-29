@@ -5,11 +5,11 @@ enum FeedbackKind: String, Codable, CaseIterable, Sendable {
     case bug
     case request
 
-    /// タブに出す名前
+    /// タブに出す名前（画面の言語で）
     var label: String {
         switch self {
-        case .bug: "不具合"
-        case .request: "改善の依頼"
+        case .bug: localized("不具合")
+        case .request: localized("改善の依頼")
         }
     }
 
@@ -30,9 +30,9 @@ enum Frequency: String, Codable, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .always: "毎回"
-        case .sometimes: "ときどき"
-        case .once: "一度だけ"
+        case .always: localized("毎回")
+        case .sometimes: localized("ときどき")
+        case .once: localized("一度だけ")
         }
     }
 }
@@ -53,16 +53,16 @@ enum FeedbackField: String, CaseIterable, Sendable {
     case want
     case benefit
 
-    /// 画面に出す名前
+    /// 画面に出す名前（画面の言語で。送る中身には使わない）
     var label: String {
         switch self {
-        case .title: "題名"
-        case .steps: "何をしたら"
-        case .actual: "何が起きたか"
-        case .expected: "どうなってほしかったか"
-        case .frequency: "起きる頻度"
-        case .want: "どうなってほしいか"
-        case .benefit: "あると何が楽になるか"
+        case .title: localized("題名")
+        case .steps: localized("何をしたら")
+        case .actual: localized("何が起きたか")
+        case .expected: localized("どうなってほしかったか")
+        case .frequency: localized("起きる頻度")
+        case .want: localized("どうなってほしいか")
+        case .benefit: localized("あると何が楽になるか")
         }
     }
 

@@ -8,7 +8,7 @@ Pin シリーズの macOS のアプリの中に出す「不具合の報告・改
   <img src="https://img.shields.io/badge/Swift-6.2-orange.svg" alt="Swift 6.2">
 </p>
 
-> **English:** FeedbackKit is a Swift package that shows an in-app "bug report / feature request" form for the Pin series of macOS apps. It sends reports to a relay that turns them into GitHub Issues. The UI is in Japanese.
+> **English:** FeedbackKit is a Swift package that shows an in-app "bug report / feature request" form for the Pin series of macOS apps. It sends reports to a relay that turns them into GitHub Issues. The UI is available in Japanese and English and follows the host app’s language; the report itself is always sent in Japanese.
 
 アプリのメニューから呼ぶとフォームのウインドウが開き、書いた中身を中継（受け付けの窓口）に送ります。中継が、そのアプリのリポジトリに GitHub の Issue を作ります。
 
@@ -85,6 +85,17 @@ FeedbackForm.show(
   - `com.apple.security.files.user-selected.read-only` か `read-write`（「ファイルを選ぶ」で画像を選ぶため）
 - 中継の URL は Info.plist（`NexyFeedbackEndpoint` など）に書いて読み、`endpoint` に渡す
 
+## 画面の言葉（日本語と英語）
+
+フォームの画面は日本語と英語です。決まりは Pin シリーズで共通です。
+
+- **アプリの言語に合わせる**：部品は言語の設定を持たず、アプリがいま使っている言語（`Bundle.main.preferredLocalizations` の先頭）で出す。英語に対応していないアプリでは、Mac が英語でも日本語で出る。部品が言葉を持っていない言語のアプリでは英語で出る
+  - 部品の翻訳表にふつうに任せる（`String(localized:bundle: .module)`）と、Mac の言語と部品の言語から選ばれ、日本語だけのアプリでもフォームだけが英語になってしまう。そのため、アプリの言語を指定して部品の翻訳表から引く（`Localization.swift`）
+- **日本語が元の言語**で、英語の訳を翻訳表（`Sources/FeedbackKit/Resources/Localizable.xcstrings`）に書く。キーは日本語の文そのもの
+- 数の入る文（「3 枚まで」「100 文字まで」「5 分」など）は、翻訳表の複数形の書き分けで英語の単数・複数を分ける。語順が変わる文はつなぎ合わせず、文ごと訳す
+- **送る中身は、画面の言語によらず日本語のまま**（Issue は日本語で作る決まりのため）。自動で付ける情報の名前（「版」「macOS」「Mac」）、アプリから渡された設定の一覧、`kind`・`fields` のキー・頻度の `always` などは変えない。画面の「一緒に送る情報」の一覧も、送る中身をそのまま見せる
+- 言葉を足したり変えたりしたら、`scripts/l10n-check.sh` で訳の抜けを確かめる（`swift build` が書き出す訳す対象の一覧と翻訳表を比べ、翻訳表にない言葉・英語の訳がない言葉・使わなくなった言葉を出す）
+
 ## 送る中身
 
 `POST {endpoint}/api/reports` に multipart/form-data で送ります。
@@ -111,11 +122,19 @@ swift test
 | `FEEDBACK_KIT_E2E_ENDPOINT` | 入れると、その中継（例 `http://localhost:8787`）に実際に送る試しも動く。`FEEDBACK_KIT_E2E_APP_ID` でアプリの ID を変えられる |
 | `FEEDBACK_KIT_SNAPSHOT_DIR` | 入れると、フォームの画面を PNG に描き出す（見た目を目で確かめるため） |
 
-`Examples/FeedbackKitDemo` は、部品を手元で動かして見るための見本のアプリです。
+`Examples/FeedbackKitDemo` は、部品を手元で動かして見るための見本のアプリです。日本語と英語に対応したアプリの形（`.app`）にして開きます。
 
 ```sh
-cd Examples/FeedbackKitDemo
-FEEDBACK_KIT_ENDPOINT=http://localhost:8787 swift run
+# 日本語（Mac の言語のまま）
+FEEDBACK_KIT_ENDPOINT=http://localhost:8787 Examples/FeedbackKitDemo/run-app.sh
+# 英語の画面
+Examples/FeedbackKitDemo/run-app.sh -AppleLanguages "(en)"
+```
+
+訳の抜けは、次で確かめます。
+
+```sh
+scripts/l10n-check.sh
 ```
 
 ## ライセンス

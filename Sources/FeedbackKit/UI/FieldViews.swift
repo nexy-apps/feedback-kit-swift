@@ -21,7 +21,7 @@ struct FieldHeader: View {
             Spacer()
             // 上限の 8 割を超えたら文字数を出す
             if let limit, count > limit * 8 / 10 {
-                Text("\(count.formatted()) / \(limit.formatted())")
+                Text(verbatim: "\(count.formatted()) / \(limit.formatted())")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(count > limit ? Color.red : Color.secondary)
             }
@@ -70,7 +70,7 @@ struct TitleField: View {
     var body: some View {
         FormField(
             title: field.label,
-            note: field.requirementNote + "・" + FormText.titleNote,
+            note: FormText.titleNote,
             count: FeedbackLimits.count(text),
             limit: field.limit,
             problem: problem

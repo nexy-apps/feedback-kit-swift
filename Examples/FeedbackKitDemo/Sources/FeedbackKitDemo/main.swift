@@ -2,11 +2,14 @@ import AppKit
 import FeedbackKit
 
 // 見本のアプリ。起動するとフォームを開く。メニューの「不具合の報告・改善の依頼…」からも開ける。
-// 送り先は FEEDBACK_KIT_ENDPOINT（ないときは手元の中継 http://localhost:8787）
+// 送り先は FEEDBACK_KIT_ENDPOINT（ないときは手元の中継 http://localhost:8787）。
+// フォームの言語はアプリの言語に合わせる。-AppleLanguages "(en)" を付けて開くと英語になる
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // フォームの言語は、この言語に合わせて決まる（起動したときの確かめ用）
+        FileHandle.standardError.write(Data("アプリの言語：\(Bundle.main.preferredLocalizations)\n".utf8))
         let mainMenu = NSMenu()
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
