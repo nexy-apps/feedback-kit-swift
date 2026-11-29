@@ -42,6 +42,8 @@ final class FeedbackFormModel {
     var imageMessage: String?
     /// 受け付けられたときの返事。nil でなければ「受け付けました」の画面を出す
     private(set) var accepted: AcceptedReport?
+    /// 「一緒に送る情報」の一覧を開いているか。フォームを開くたびに閉じた状態から始める
+    var isContextExpanded = false
 
     @ObservationIgnored let client: FeedbackClient
     @ObservationIgnored let clientIDStore: ClientIDStore
@@ -126,6 +128,14 @@ final class FeedbackFormModel {
     static func problem(for field: FeedbackField, code: String) -> FieldProblem {
         guard code == "too_long", let limit = field.limit else { return .missing }
         return .tooLong(limit: limit)
+    }
+
+    /// ウインドウを閉じたとき。次に開いたときの始まりの状態にする（書きかけは残す）
+    func windowDidClose() {
+        // 「一緒に送る情報」は、開くたびに閉じた状態から始める
+        isContextExpanded = false
+        // 受け付けたあとに閉じたら、次は新しいフォームから始める
+        if accepted != nil { startOver() }
     }
 
     /// 「受け付けました」の画面から、新しく書き始める

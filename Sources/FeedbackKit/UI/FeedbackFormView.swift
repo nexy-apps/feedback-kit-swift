@@ -47,7 +47,7 @@ struct FeedbackFormView: View {
                     }
 
                     ImageAttachmentArea(model: model)
-                    ContextPreview(items: model.contextItems)
+                    ContextPreview(items: model.contextItems, isExpanded: $model.isContextExpanded)
                 }
                 .padding(20)
                 // 送っている間は書き換えられないようにする（送れたら書きかけを消すため）
@@ -209,31 +209,58 @@ private struct FrequencyPicker: View {
 
 // MARK: - 一緒に送る情報
 
+/// 一緒に送る情報。初めは閉じていて、1 行の説明だけを出す。行を押すと中身の一覧が開く
 private struct ContextPreview: View {
     let items: [ContextItem]
+    @Binding var isExpanded: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            FieldHeader(
-                title: "一緒に送る情報",
-                note: "自動で付けます"
-            )
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
-                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                    GridRow {
-                        Text(item.name)
-                            .foregroundStyle(.secondary)
-                            .gridColumnAlignment(.leading)
-                        Text(item.value)
-                            .textSelection(.enabled)
-                    }
+            // 行のどこを押しても開け閉めできるよう、行全体をボタンにする
+            Button {
+                withAnimation(.easeInOut(duration: 0.15)) { isExpanded.toggle() }
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    Text("一緒に送る情報（\(items.count) 件）").fontWeight(.medium)
+                    Text("版・macOS・Mac の種類・アプリの設定など。個人の情報は含みません")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? "開いています" : "閉じています")
+            .accessibilityHint("押すと、一緒に送る情報の一覧を開け閉めします")
+
+            if isExpanded {
+                list
+            }
+        }
+    }
+
+    /// 中身の一覧（名前と値）
+    private var list: some View {
+        Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                GridRow {
+                    Text(item.name)
+                        .foregroundStyle(.secondary)
+                        .gridColumnAlignment(.leading)
+                    Text(item.value)
+                        .textSelection(.enabled)
                 }
             }
-            .font(.callout)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
         }
+        .font(.callout)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
     }
 }
 

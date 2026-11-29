@@ -51,6 +51,9 @@ struct SnapshotTests {
         model.errorMessage = nil
         try render(model, name: "4-request")
 
+        model.isContextExpanded = true
+        try render(model, name: "4b-request-context-open")
+
         let accepted = FormModelTests.makeModel(transport: FakeTransport([
             .http(status: 201, body: FakeTransport.acceptedBody, headers: [:]),
         ]))

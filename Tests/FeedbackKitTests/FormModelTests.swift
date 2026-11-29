@@ -126,6 +126,27 @@ struct FormModelTests {
         #expect(FeedbackFormModel.problem(for: .want, code: "missing") == .missing)
     }
 
+    @Test func 一緒に送る情報は閉じた状態から始まる() async {
+        let model = Self.makeModel(transport: FakeTransport([.http(status: 201, body: FakeTransport.acceptedBody, headers: [:])]))
+        #expect(!model.isContextExpanded)
+
+        // 開いてからウインドウを閉じると、次は閉じた状態から始まる。書きかけは残す
+        model.isContextExpanded = true
+        model.draft.title = "書きかけ"
+        model.windowDidClose()
+        #expect(!model.isContextExpanded)
+        #expect(model.draft.title == "書きかけ")
+
+        // 受け付けたあとに閉じたら、新しいフォームから始まる
+        model.draft = ValidationTests.filledBug()
+        await model.send()
+        #expect(model.accepted != nil)
+        model.isContextExpanded = true
+        model.windowDidClose()
+        #expect(model.accepted == nil)
+        #expect(!model.isContextExpanded)
+    }
+
     @Test func どちらのタブでも同じ自動の情報を見せる() {
         let model = Self.makeModel(transport: FakeTransport([]))
         let bug = model.contextItems
