@@ -48,7 +48,7 @@ final class FeedbackWindowController: NSObject, NSWindowDelegate {
     }
 
     static func title(for configuration: FeedbackConfiguration) -> String {
-        "不具合の報告・改善の依頼 — \(configuration.appName)"
+        FormText.windowTitle(appName: configuration.appName)
     }
 
     private func bringToFront(_ window: NSWindow) {

@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// 画像を添付するところ（ドラッグ・⌘V・ファイルを選ぶ）と、添付した画像の見本
 struct ImageAttachmentArea: View {
@@ -11,12 +10,7 @@ struct ImageAttachmentArea: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("画像").fontWeight(.medium)
-                Text("任意・\(FeedbackLimits.imageCountMax) 枚まで・公開されません")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+            FieldHeader(title: FormText.imageTitle, note: FormText.imageNote)
 
             HStack(spacing: 10) {
                 ForEach(model.images) { image in
@@ -30,9 +24,9 @@ struct ImageAttachmentArea: View {
                 }
                 if model.canAddImages {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("ここにドラッグするか、⌘V で貼り付け")
+                        Text(FormText.imageDropHint)
                             .foregroundStyle(.secondary)
-                        Button("ファイルを選ぶ…") { isImporterPresented = true }
+                        Button(FormText.chooseFile) { isImporterPresented = true }
                     }
                     .font(.callout)
                     .padding(.leading, 4)
@@ -49,7 +43,10 @@ struct ImageAttachmentArea: View {
                     )
             }
             .contentShape(Rectangle())
-            .onDrop(of: [.fileURL, .image], isTargeted: $isTargeted, perform: handleDrop)
+            .onDrop(of: [.fileURL, .image], isTargeted: $isTargeted) { providers in
+                let model = model
+                return DroppedImages.load(providers) { model.addImages(sources: [$0]) }
+            }
 
             if let message = model.imageMessage {
                 Text(message).font(.caption).foregroundStyle(.orange)
@@ -86,30 +83,8 @@ struct ImageAttachmentArea: View {
                 }
                 .buttonStyle(.plain)
                 .padding(4)
-                .help("この画像を外す")
-                .accessibilityLabel("この画像を外す")
+                .help(FormText.removeImage)
+                .accessibilityLabel(FormText.removeImage)
             }
-    }
-
-    /// ドロップされたものを読む。ファイルなら URL で、画像のデータならデータで添付する
-    private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
-        let model = model
-        var accepted = false
-        for provider in providers {
-            if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
-                accepted = true
-                _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                    guard let url else { return }
-                    Task { @MainActor in model.addImages(urls: [url]) }
-                }
-            } else if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
-                accepted = true
-                provider.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
-                    guard let data else { return }
-                    Task { @MainActor in model.addImages(data: [data]) }
-                }
-            }
-        }
-        return accepted
     }
 }

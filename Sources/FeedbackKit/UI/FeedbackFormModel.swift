@@ -21,13 +21,6 @@ struct AttachedImage: Identifiable {
 @MainActor
 @Observable
 final class FeedbackFormModel {
-    /// 画面に出す知らせの文
-    enum Message {
-        static let fixProblems = "赤い字の項目を直してから送ってください。"
-        static let unreadableImage = "画像として読めないファイルがありました。"
-        static let tooManyImages = "画像は \(FeedbackLimits.imageCountMax) 枚まで添付できます。"
-    }
-
     var configuration: FeedbackConfiguration
     var draft = FeedbackDraft()
     private(set) var images: [AttachedImage] = []
@@ -37,9 +30,9 @@ final class FeedbackFormModel {
     /// 「送る」を押したときに見つかった項目の問題
     private(set) var problems: [FeedbackField: FieldProblem] = [:]
     /// 送れなかったときなどに出す文
-    var errorMessage: String?
+    private(set) var errorMessage: String?
     /// 画像についての知らせ（3 枚を超えた・読めなかった）
-    var imageMessage: String?
+    private(set) var imageMessage: String?
     /// 受け付けられたときの返事。nil でなければ「受け付けました」の画面を出す
     private(set) var accepted: AcceptedReport?
     /// 「一緒に送る情報」の一覧を開いているか。フォームを開くたびに閉じた状態から始める
@@ -86,7 +79,7 @@ final class FeedbackFormModel {
         errorMessage = nil
         problems = ReportBuilder.validate(draft)
         guard problems.isEmpty else {
-            errorMessage = Message.fixProblems
+            errorMessage = FormText.fixProblems
             return
         }
 
@@ -115,12 +108,16 @@ final class FeedbackFormModel {
             // 失敗したら書きかけと画像を残す
             errorMessage = failure.message
             if case .invalidRequest(let fields) = failure {
-                for (key, code) in fields {
-                    if let field = FeedbackField(rawValue: key) {
-                        problems[field] = Self.problem(for: field, code: code)
-                    }
-                }
+                applyServerProblems(fields)
             }
+        }
+    }
+
+    /// 中継が返した項目ごとの理由（invalid_request の fields）を、項目の問題として出す
+    private func applyServerProblems(_ fields: [String: String]) {
+        for (key, code) in fields {
+            guard let field = FeedbackField(rawValue: key) else { continue }
+            problems[field] = Self.problem(for: field, code: code)
         }
     }
 
@@ -168,7 +165,7 @@ final class FeedbackFormModel {
         imageMessage = nil
         let room = FeedbackLimits.imageCountMax - images.count - processingCount
         if sources.count > room {
-            imageMessage = Message.tooManyImages
+            imageMessage = FormText.tooManyImages
         }
         for source in sources.prefix(max(room, 0)) {
             processingCount += 1
@@ -180,10 +177,10 @@ final class FeedbackFormModel {
                     if let thumbnail = NSImage(data: jpeg) {
                         images.append(AttachedImage(jpeg: jpeg, thumbnail: thumbnail))
                     } else {
-                        imageMessage = Message.unreadableImage
+                        imageMessage = FormText.unreadableImage
                     }
                 case .failure:
-                    imageMessage = Message.unreadableImage
+                    imageMessage = FormText.unreadableImage
                 }
             }
         }
