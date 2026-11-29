@@ -17,7 +17,7 @@ struct EndToEndTests {
         let payload = ReportBuilder.payload(
             draft: draft,
             appID: appID,
-            context: ReportBuilder.context(for: .bug, system: .current(), settings: PayloadTests.settings),
+            context: ReportBuilder.context(system: .current(), settings: PayloadTests.settings),
             clientID: ClientIDStore(defaults: ClientIDStoreTests.makeDefaults()).clientID()
         )
         let image = try ImageProcessor.makeJPEG(from: ImageTests.makeJPEGWithGPS(width: 1_200, height: 800))

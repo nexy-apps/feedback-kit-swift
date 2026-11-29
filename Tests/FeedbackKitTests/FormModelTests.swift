@@ -126,11 +126,27 @@ struct FormModelTests {
         #expect(FeedbackFormModel.problem(for: .want, code: "missing") == .missing)
     }
 
-    @Test func 改善の依頼では版だけを見せる() {
+    @Test func どちらのタブでも同じ自動の情報を見せる() {
         let model = Self.makeModel(transport: FakeTransport([]))
-        #expect(model.contextItems.count == 5)
+        let bug = model.contextItems
+        #expect(bug.count == 5)
+        #expect(bug.map(\.name).prefix(3) == ["版", "macOS", "Mac"])
         model.draft.kind = .request
-        #expect(model.contextItems == [ContextItem(name: "版", value: "0.1.0（1）")])
+        // 改善の依頼でも、アプリの設定まで同じものを見せる
+        #expect(model.contextItems == bug)
+    }
+
+    @Test func 改善の依頼でも設定を付けて送る() async throws {
+        let transport = FakeTransport([.http(status: 201, body: FakeTransport.acceptedBody, headers: [:])])
+        let model = Self.makeModel(transport: transport)
+        model.draft = ValidationTests.filledRequest()
+        await model.send()
+
+        let report = try parseMultipart(request: try #require(transport.requests.first))[0].body
+        let json = try #require(try JSONSerialization.jsonObject(with: report) as? [String: Any])
+        let names = try #require(json["context"] as? [[String: String]]).compactMap { $0["name"] }
+        #expect(json["kind"] as? String == "request")
+        #expect(names == ["版", "macOS", "Mac"] + PayloadTests.settings.map(\.name))
     }
 
     @Test func 画像は3枚までで外せる() async throws {

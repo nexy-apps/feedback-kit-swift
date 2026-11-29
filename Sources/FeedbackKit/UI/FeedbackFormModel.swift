@@ -59,9 +59,9 @@ final class FeedbackFormModel {
         self.systemInfo = systemInfo
     }
 
-    /// いまの種類で一緒に送る情報（送る前に見せる）
+    /// 一緒に送る情報（送る前に見せる。不具合・改善の依頼のどちらでも同じ）
     var contextItems: [ContextItem] {
-        ReportBuilder.context(for: draft.kind, system: systemInfo, settings: configuration.settings)
+        ReportBuilder.context(system: systemInfo, settings: configuration.settings)
     }
 
     /// 画像を足せるか（送っている間は足せない）
