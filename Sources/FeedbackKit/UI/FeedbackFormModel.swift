@@ -127,8 +127,13 @@ final class FeedbackFormModel {
         return .tooLong(limit: limit)
     }
 
-    /// ウインドウを閉じたとき。次に開いたときの始まりの状態にする（書きかけは残す）
+    /// ウインドウを閉じたとき。次に開いたときの始まりの状態にする（書きかけと画像は残す）
     func windowDidClose() {
+        // 知らせは「送る」を押した結果なので、開き直したときには出さない
+        // （足りない項目があれば、次に「送る」を押したときにまた出す）
+        problems = [:]
+        errorMessage = nil
+        imageMessage = nil
         // 「一緒に送る情報」は、開くたびに閉じた状態から始める
         isContextExpanded = false
         // 受け付けたあとに閉じたら、次は新しいフォームから始める
