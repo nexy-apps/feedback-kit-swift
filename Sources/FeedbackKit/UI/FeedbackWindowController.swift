@@ -60,8 +60,7 @@ final class FeedbackWindowController: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         // 変換中の文字があれば確定させてから閉じる（書きかけに残るように）
         if let window { CompositionCommitter.commitMarkedText(in: window) }
-        // 受け付けたあとに閉じたら、次は新しいフォームから始める
-        if model?.accepted != nil { model?.startOver() }
+        model?.windowDidClose()
     }
 
     func windowDidResignKey(_ notification: Notification) {
