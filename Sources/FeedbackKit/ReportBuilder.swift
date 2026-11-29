@@ -6,14 +6,6 @@ enum FieldProblem: Equatable, Sendable {
     case missing
     /// 長すぎる
     case tooLong(limit: Int)
-
-    /// 画面に出す文
-    var message: String {
-        switch self {
-        case .missing: localized("書いてください")
-        case .tooLong(let limit): localized("\(limit) 文字までにしてください")
-        }
-    }
 }
 
 /// 書きかけを確かめ、送る中身を組み立てる
