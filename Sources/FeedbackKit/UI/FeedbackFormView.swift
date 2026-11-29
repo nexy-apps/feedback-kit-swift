@@ -47,7 +47,7 @@ struct FeedbackFormView: View {
                     }
 
                     ImageAttachmentArea(model: model)
-                    ContextPreview(kind: model.draft.kind, items: model.contextItems)
+                    ContextPreview(items: model.contextItems)
                 }
                 .padding(20)
                 // 送っている間は書き換えられないようにする（送れたら書きかけを消すため）
@@ -210,14 +210,13 @@ private struct FrequencyPicker: View {
 // MARK: - 一緒に送る情報
 
 private struct ContextPreview: View {
-    let kind: FeedbackKind
     let items: [ContextItem]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             FieldHeader(
                 title: "一緒に送る情報",
-                note: kind == .bug ? "自動で付けます" : "改善の依頼では版だけを付けます"
+                note: "自動で付けます"
             )
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 4) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in

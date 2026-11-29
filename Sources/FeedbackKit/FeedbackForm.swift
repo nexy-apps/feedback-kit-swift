@@ -24,7 +24,7 @@ public enum FeedbackForm {
     ///     開発用の版でも本番の ID を渡す
     ///   - appName: 画面に出すアプリの名前（例 `Pinshelf`）
     ///   - endpoint: 中継の URL（例 `https://feedback.example.workers.dev`）。部品が `/api/reports` を足して送る
-    ///   - settings: 不具合の報告に付ける、アプリごとの大事な設定。呼ぶたびにいまの値を渡す
+    ///   - settings: 報告に付ける、アプリごとの大事な設定（不具合・改善の依頼のどちらにも付ける）。呼ぶたびにいまの値を渡す
     public static func show(
         appID: String,
         appName: String,

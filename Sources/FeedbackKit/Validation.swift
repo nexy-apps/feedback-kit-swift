@@ -75,19 +75,15 @@ enum ReportBuilder {
         return fields
     }
 
-    /// 自動で付ける情報を作る。不具合では版・macOS・Mac とアプリの設定、改善の依頼では版だけ。
+    /// 自動で付ける情報を作る。版・macOS・Mac と、アプリの設定を並べる。
+    /// 不具合・改善の依頼のどちらでも同じものを付ける（2026-11-29 に決まりを変えた）。
     /// 仕様の上限（20 個・名前 60 文字・値 200 文字）を超える分は切る
-    static func context(
-        for kind: FeedbackKind,
-        system: SystemInfo,
-        settings: [FeedbackSetting]
-    ) -> [ContextItem] {
-        var items = [ContextItem(name: "版", value: system.versionText)]
-        if kind == .bug {
-            items.append(ContextItem(name: "macOS", value: system.osVersion))
-            items.append(ContextItem(name: "Mac", value: system.macKind))
-            items += settings.map { ContextItem(name: $0.name, value: $0.value) }
-        }
+    static func context(system: SystemInfo, settings: [FeedbackSetting]) -> [ContextItem] {
+        let items = [
+            ContextItem(name: "版", value: system.versionText),
+            ContextItem(name: "macOS", value: system.osVersion),
+            ContextItem(name: "Mac", value: system.macKind),
+        ] + settings.map { ContextItem(name: $0.name, value: $0.value) }
         return items.prefix(FeedbackLimits.contextCountMax).map {
             ContextItem(
                 name: FeedbackLimits.prefix($0.name, FeedbackLimits.contextNameMax),

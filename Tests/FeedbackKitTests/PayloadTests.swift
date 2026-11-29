@@ -20,7 +20,7 @@ struct PayloadTests {
         var draft = ValidationTests.filledBug()
         draft.title = "  ウインドウが閉じない \n"
         draft.expected = "閉じてほしい"
-        let context = ReportBuilder.context(for: .bug, system: Self.system, settings: Self.settings)
+        let context = ReportBuilder.context(system: Self.system, settings: Self.settings)
         let payload = ReportBuilder.payload(
             draft: draft, appID: "app.nexy.Pinshelf", context: context, clientID: "6f1c0000-0000-4000-8000-000000000000"
         )
@@ -60,25 +60,32 @@ struct PayloadTests {
         #expect(Set(fields.keys) == ["steps", "actual", "frequency"])
     }
 
-    @Test func 改善の依頼は種類の項目と版だけ() throws {
+    @Test func 改善の依頼でも不具合と同じ自動の情報を付ける() throws {
         var draft = ValidationTests.filledRequest()
         // 不具合のタブの書きかけが残っていても、送るのは改善の依頼の項目だけ
         draft.steps = "不具合のタブで書いたもの"
         draft.frequency = .once
         draft.benefit = " 探す手間が減る "
-        let context = ReportBuilder.context(for: .request, system: Self.system, settings: Self.settings)
+        let context = ReportBuilder.context(system: Self.system, settings: Self.settings)
         let payload = ReportBuilder.payload(draft: draft, appID: "app.nexy.Pinshelf", context: context, clientID: "x")
         let json = try Self.object(payload)
 
         #expect(json["kind"] as? String == "request")
         #expect(json["fields"] as? [String: String] == ["want": "名前の順に並べ替えたい", "benefit": "探す手間が減る"])
-        #expect(json["context"] as? [[String: String]] == [["name": "版", "value": "0.1.0（1）"]])
+        // 改善の依頼でも、版・macOS・Mac とアプリの設定を付ける
+        #expect(json["context"] as? [[String: String]] == [
+            ["name": "版", "value": "0.1.0（1）"],
+            ["name": "macOS", "value": "26.1"],
+            ["name": "Mac", "value": "Apple Silicon"],
+            ["name": "出し方：ドラッグを始めたら、画面の端に棚を出す", "value": "オン"],
+            ["name": "出し方：ドラッグ中にマウスを振ったら、棚を出す", "value": "オフ"],
+        ])
     }
 
     @Test func 自動で付ける情報は上限で切る() {
         let many = (1...30).map { FeedbackSetting(name: "設定 \($0)", value: "オン") }
         let long = FeedbackSetting(name: String(repeating: "名", count: 80), value: String(repeating: "値", count: 300))
-        let context = ReportBuilder.context(for: .bug, system: Self.system, settings: [long] + many)
+        let context = ReportBuilder.context(system: Self.system, settings: [long] + many)
         #expect(context.count == 20)
         #expect(FeedbackLimits.count(context[3].name) == 60)
         #expect(FeedbackLimits.count(context[3].value) == 200)
