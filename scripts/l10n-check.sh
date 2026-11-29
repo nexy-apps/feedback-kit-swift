@@ -8,10 +8,8 @@ set -eu
 cd "$(dirname "$0")/.."
 
 swift build >/dev/null
-objects=$(find .build -path "*/FeedbackKit-t.build/Objects-normal/*" -name "*.stringsdata" -newer Package.swift -print 2>/dev/null | head -1 | xargs -I{} dirname {})
-if [ -z "$objects" ]; then
-    objects=$(find .build -path "*/FeedbackKit-t.build/Objects-normal/*" -name "*.stringsdata" -print | head -1 | xargs -I{} dirname {})
-fi
+# 部品（FeedbackKit）のソースごとの一覧は、Debug の中間ファイルのフォルダに書き出される
+objects=$(find .build -type d -path "*/Debug/FeedbackKit-t.build/Objects-normal/*" | head -1)
 if [ -z "$objects" ]; then
     echo "訳す対象の文字の一覧（*.stringsdata）が見つかりません。" >&2
     exit 2
