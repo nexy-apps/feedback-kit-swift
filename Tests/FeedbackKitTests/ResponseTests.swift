@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import FeedbackKit
 
-/// 返事の読み取り（仕様の 4 の節の code ごと）
+/// 返事の読み取り（仕様の 4 の節の code ごと）。知らせの文は日本語で確かめる
+@Suite(.language("ja"))
 struct ResponseTests {
     static let url = URL(string: "https://feedback.example.workers.dev/api/reports")!
 
@@ -55,7 +56,7 @@ struct ResponseTests {
         let result = Self.parse(400, #"{"ok":false,"error":{"code":"invalid_request","message":"…","fields":{"title":"too_long","steps":"missing"}}}"#)
         #expect(result == .failure(.invalidRequest(fields: ["title": "too_long", "steps": "missing"])))
         guard case .failure(let failure) = result else { return }
-        #expect(failure.message.contains("「何をしたら」「題名」"))
+        #expect(failure.message.contains("「何をしたら」、「題名」"))
     }
 
     @Test(arguments: [

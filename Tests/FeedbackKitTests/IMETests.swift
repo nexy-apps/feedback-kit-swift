@@ -5,6 +5,7 @@ import Testing
 
 /// 日本語などの変換中にほかの欄へ移ったとき、変換中の文字が確定して残ること
 @MainActor
+@Suite(.language("ja"))
 struct IMETests {
     /// フォームをウインドウに載せ、文の欄（複数行）と題名の欄を探す
     @MainActor

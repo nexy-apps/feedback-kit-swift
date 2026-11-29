@@ -10,8 +10,8 @@ enum FieldProblem: Equatable, Sendable {
     /// 画面に出す文
     var message: String {
         switch self {
-        case .missing: "書いてください"
-        case .tooLong(let limit): "\(limit.formatted()) 文字までにしてください"
+        case .missing: localized("書いてください")
+        case .tooLong(let limit): localized("\(limit) 文字までにしてください")
         }
     }
 }

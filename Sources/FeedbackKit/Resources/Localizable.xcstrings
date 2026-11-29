@@ -1,0 +1,710 @@
+{
+  "sourceLanguage": "ja",
+  "strings": {
+    "%@に合わないところがありました。直してから、もう一度送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s a problem with %@. Fix it, then send again."
+          }
+        }
+      }
+    },
+    "%lld 分": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minute"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld minutes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld 文字までにしてください": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Use up to %lld character"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Use up to %lld characters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld 時間": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld hour"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld 秒": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld second"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld seconds"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld・%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld · %2$@"
+          }
+        }
+      }
+    },
+    "⌘↩ でも送れます": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can also press ⌘↩ to send"
+          }
+        }
+      }
+    },
+    "、": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", "
+          }
+        }
+      }
+    },
+    "「%@」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”"
+          }
+        }
+      }
+    },
+    "あると何が楽になるか": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How Would It Help You?"
+          }
+        }
+      }
+    },
+    "ここにドラッグするか、⌘V で貼り付け": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag images here or paste with ⌘V"
+          }
+        }
+      }
+    },
+    "このアプリからの送信は、いまは受け付けていません。アプリを新しい版にしてから、もう一度送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reports from this app aren’t being accepted right now. Update the app, then try again."
+          }
+        }
+      }
+    },
+    "この画像を外す": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove This Image"
+          }
+        }
+      }
+    },
+    "ときどき": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sometimes"
+          }
+        }
+      }
+    },
+    "どうなってほしいか": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Would You Like?"
+          }
+        }
+      }
+    },
+    "どうなってほしかったか": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Did You Expect?"
+          }
+        }
+      }
+    },
+    "インターネットにつながっていません。つながってから、もう一度送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’re not connected to the internet. Connect, then try again."
+          }
+        }
+      }
+    },
+    "ファイルを選ぶ…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose File…"
+          }
+        }
+      }
+    },
+    "一度だけ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only Once"
+          }
+        }
+      }
+    },
+    "一緒に送る情報": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Included Information"
+          }
+        }
+      }
+    },
+    "一緒に送る情報（%lld 件）": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Included Information (%lld item)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Included Information (%lld items)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "不具合": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bug"
+          }
+        }
+      }
+    },
+    "不具合の報告・改善の依頼 — %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report a Bug or Request a Feature — %@"
+          }
+        }
+      }
+    },
+    "任意": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional"
+          }
+        }
+      }
+    },
+    "任意・%lld 枚まで・公開されません": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Optional · Up to %lld image · Not made public"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Optional · Up to %lld images · Not made public"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "何が起きたか": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Happened?"
+          }
+        }
+      }
+    },
+    "何をしたら": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Did You Do?"
+          }
+        }
+      }
+    },
+    "例：ウインドウが閉じない": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example: The window doesn’t close"
+          }
+        }
+      }
+    },
+    "受け付けの窓口につながりませんでした。少し待ってから、もう一度送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t reach the report service. Wait a moment, then try again."
+          }
+        }
+      }
+    },
+    "受け付けの途中で失敗しました。少し待ってから、もう一度送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something went wrong while receiving your report. Wait a moment, then try again."
+          }
+        }
+      }
+    },
+    "受け付けました": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Received"
+          }
+        }
+      }
+    },
+    "必須": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required"
+          }
+        }
+      }
+    },
+    "必須・短く": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required · Keep it short"
+          }
+        }
+      }
+    },
+    "押すと、一緒に送る情報の一覧を開け閉めします": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows or hides the list of included information"
+          }
+        }
+      }
+    },
+    "改善の依頼": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feature Request"
+          }
+        }
+      }
+    },
+    "時間内に送り終わりませんでした。通信の具合を確かめて、もう一度送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending took too long. Check your connection, then try again."
+          }
+        }
+      }
+    },
+    "書いてください": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please fill this in"
+          }
+        }
+      }
+    },
+    "毎回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every Time"
+          }
+        }
+      }
+    },
+    "版・macOS・Mac の種類・アプリの設定など。個人の情報は含みません": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version, macOS, Mac type, app settings, and more. No personal information is included."
+          }
+        }
+      }
+    },
+    "画像": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images"
+          }
+        }
+      }
+    },
+    "画像が大きすぎるため送れませんでした。画像を減らしてから、もう一度送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The images are too large to send. Remove some images, then try again."
+          }
+        }
+      }
+    },
+    "画像として読めないファイルがありました。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some files couldn’t be read as images."
+          }
+        }
+      }
+    },
+    "画像は %lld 枚まで添付できます。": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You can attach up to %lld image."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "You can attach up to %lld images."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "画像を受け付けられませんでした。画像を外すか、別の画像にしてから、もう一度送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An image couldn’t be accepted. Remove it or choose a different image, then try again."
+          }
+        }
+      }
+    },
+    "種類": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type"
+          }
+        }
+      }
+    },
+    "経過を見る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Progress"
+          }
+        }
+      }
+    },
+    "続けて書く": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write Another"
+          }
+        }
+      }
+    },
+    "続けて送られたため、いまは受け付けられません。しばらくしてから送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many reports were sent in a row. Wait a while, then send again."
+          }
+        }
+      }
+    },
+    "続けて送られたため、いまは受け付けられません。しばらくしてから送ってください（%@ほど）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many reports were sent in a row. Wait a while, then send again (about %@)."
+          }
+        }
+      }
+    },
+    "赤い字の項目を直してから送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix the items shown in red, then send again."
+          }
+        }
+      }
+    },
+    "起きる頻度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How Often Does It Happen?"
+          }
+        }
+      }
+    },
+    "返事や経過は、Issue のページに書きます": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replies and progress will be posted on the issue page."
+          }
+        }
+      }
+    },
+    "送った内容は GitHub で公開されます。画像は公開されません（作者だけが見ます）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you send will be posted publicly on GitHub. Images aren’t made public (only the developer can see them)."
+          }
+        }
+      }
+    },
+    "送っています…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending…"
+          }
+        }
+      }
+    },
+    "送る": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        }
+      }
+    },
+    "送る中身に合わないところがありました。書いた中身を確かめてから、もう一度送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something in your report wasn’t accepted. Check what you wrote, then send again."
+          }
+        }
+      }
+    },
+    "送れませんでした（%@）。少し待ってから、もう一度送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t send your report (%@). Wait a moment, then try again."
+          }
+        }
+      }
+    },
+    "通信に失敗しました（%lld）。もう一度送ってください。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Communication failed (%lld). Try again."
+          }
+        }
+      }
+    },
+    "閉じています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapsed"
+          }
+        }
+      }
+    },
+    "閉じる": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        }
+      }
+    },
+    "開いています": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expanded"
+          }
+        }
+      }
+    },
+    "題名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

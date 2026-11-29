@@ -5,6 +5,7 @@ import Testing
 
 /// フォームの送る動き（送れたら消す・失敗したら残す・送っている間は押せない）
 @MainActor
+@Suite(.language("ja"))
 struct FormModelTests {
     static func makeModel(transport: FakeTransport, defaults: UserDefaults = ClientIDStoreTests.makeDefaults()) -> FeedbackFormModel {
         FeedbackFormModel(
