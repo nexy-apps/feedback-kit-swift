@@ -126,6 +126,44 @@ struct FormModelTests {
         #expect(FeedbackFormModel.problem(for: .want, code: "missing") == .missing)
     }
 
+    @Test func 閉じて開き直すと知らせは消え書きかけは残る() async throws {
+        let model = Self.makeModel(transport: FakeTransport([
+            .http(status: 429, body: ResponseTests.errorJSON("rate_limited"), headers: [:]),
+        ]))
+
+        // 足りない項目の知らせ（赤い字）
+        model.draft.title = "題名だけ"
+        await model.send()
+        #expect(!model.problems.isEmpty)
+        #expect(model.errorMessage == FormText.fixProblems)
+        // 画像の知らせ
+        model.addImages(data: [Data("not an image".utf8)])
+        try await Self.waitForImages(model)
+        #expect(model.imageMessage == FormText.unreadableImage)
+
+        model.windowDidClose()
+        #expect(model.problems.isEmpty)
+        #expect(model.errorMessage == nil)
+        #expect(model.imageMessage == nil)
+        #expect(model.draft.title == "題名だけ")
+
+        // 送れなかったときの知らせも消える。書きかけと画像は残る
+        model.draft = ValidationTests.filledBug()
+        model.addImages(data: [try ImageTests.makeJPEGWithGPS(width: 64, height: 48)])
+        try await Self.waitForImages(model)
+        await model.send()
+        #expect(model.errorMessage?.contains("しばらくしてから送ってください") == true)
+        model.windowDidClose()
+        #expect(model.errorMessage == nil)
+        #expect(model.draft == ValidationTests.filledBug())
+        #expect(model.images.count == 1)
+
+        // 開き直したあと、足りない項目があれば次の「送る」でまた出る
+        model.draft.actual = ""
+        await model.send()
+        #expect(model.problems[.actual] == .missing)
+    }
+
     @Test func 一緒に送る情報は閉じた状態から始まる() async {
         let model = Self.makeModel(transport: FakeTransport([.http(status: 201, body: FakeTransport.acceptedBody, headers: [:])]))
         #expect(!model.isContextExpanded)
