@@ -10,6 +10,11 @@ final class FeedbackWindowController: NSObject, NSWindowDelegate {
     private var model: FeedbackFormModel?
     private var keyMonitor: Any?
     private var mouseMonitor: Any?
+    private let sizeStore = WindowSizeStore()
+    /// 初めて開くときの大きさ（ウインドウの枠の大きさ）
+    private var defaultFrameSize = NSSize(width: 560, height: 760)
+    /// 部品が自分でウインドウを置いている間は true（そのときの大きさは覚えない）
+    private var isPlacing = false
 
     func show(_ configuration: FeedbackConfiguration) {
         if let window, let model {
@@ -17,6 +22,8 @@ final class FeedbackWindowController: NSObject, NSWindowDelegate {
             // 閉じたあとも書きかけは残しておく（アプリを終えるまで）
             model.configuration = configuration
             window.title = Self.title(for: configuration)
+            // 閉じていたなら、いまの画面の真ん中に出し直す。開いているときは動かさない（書いている途中で動くと困るため）
+            if !window.isVisible { place(window) }
             bringToFront(window)
             return
         }
@@ -37,14 +44,30 @@ final class FeedbackWindowController: NSObject, NSWindowDelegate {
             }
         )
         window.setContentSize(NSSize(width: 560, height: 760))
-        window.center()
-        window.setFrameAutosaveName("FeedbackKitForm")
+        defaultFrameSize = window.frame.size
 
         self.window = window
         self.model = model
         installKeyMonitor()
         installMouseMonitor()
+        place(window)
         bringToFront(window)
+    }
+
+    /// 覚えている大きさ（なければ初めの大きさ）で、いまマウスのある画面の真ん中に置く
+    private func place(_ window: NSWindow) {
+        guard let screen = WindowPlacement.currentScreen() else { return }
+        let size = sizeStore.load() ?? defaultFrameSize
+        isPlacing = true
+        window.setFrame(WindowPlacement.centeredFrame(size: size, in: screen.visibleFrame), display: false)
+        isPlacing = false
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        // 利用者が大きさを変えたとき（縁をつかむ・ズーム）だけ覚える。
+        // 部品が画面に収まるように縮めて置いたときの大きさは覚えない
+        guard !isPlacing, let window else { return }
+        sizeStore.save(window.frame.size)
     }
 
     static func title(for configuration: FeedbackConfiguration) -> String {
